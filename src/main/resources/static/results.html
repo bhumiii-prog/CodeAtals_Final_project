@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>CodeAtlas | Analysis Results</title>
+</head>
+
+<body>
+
+<!-- ================= HEADER ================= -->
+<header>
+
+    <div>
+        <h2>CodeAtlas</h2>
+    </div>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="index.html#features">Features</a>
+        <a href="index.html#how-it-works">How It Works</a>
+        <a href="upload.html">Analyze Another Project</a>
+    </nav>
+
+</header>
+
+
+<!-- ================= MAIN CONTENT ================= -->
+<main>
+
+    <!-- ================= RESULTS HEADER ================= -->
+    <section id="results-header">
+
+        <h1>Project Analysis Results</h1>
+
+        <p>
+            Explore the architecture, dependencies, risks,
+            and insights identified in your Java project.
+        </p>
+
+        <p>
+            Project: <strong>Sample Java Project</strong>
+        </p>
+
+    </section>
+
+
+    <!-- ================= SUMMARY ================= -->
+    <section id="summary">
+
+        <h2>Project Summary</h2>
+
+        <article>
+            <h3>12</h3>
+            <p>Classes Analyzed</p>
+        </article>
+
+        <article>
+            <h3>28</h3>
+            <p>Dependencies</p>
+        </article>
+
+        <article>
+            <h3>3</h3>
+            <p>High Risk Classes</p>
+        </article>
+
+        <article>
+            <h3>5</h3>
+            <p>Code Smells</p>
+        </article>
+
+    </section>
+
+
+    <!-- ================= DEPENDENCY MAP ================= -->
+    <section id="dependency-map">
+
+        <h2>Dependency Map</h2>
+
+        <p>
+            This area will display the interactive architecture
+            and dependency graph of the analyzed project.
+        </p>
+
+        <!-- Temporary placeholder -->
+        <div>
+            <p>Architecture / Dependency Visualization</p>
+
+            <p>
+                UserService → UserRepository
+            </p>
+
+            <p>
+                OrderService → OrderRepository
+            </p>
+
+            <p>
+                OrderService → PaymentService
+            </p>
+
+            <p>
+                PaymentService → PaymentRepository
+            </p>
+        </div>
+
+    </section>
+
+
+    <!-- ================= CLASS DETAILS ================= -->
+    <section id="class-details">
+
+        <h2>Class Details</h2>
+
+        <article>
+
+            <h3>UserService</h3>
+
+            <p>
+                <strong>Risk Level:</strong> High
+            </p>
+
+            <p>
+                <strong>Dependencies:</strong> 5
+            </p>
+
+            <p>
+                <strong>Complexity:</strong> High
+            </p>
+
+            <p>
+                <strong>Code Smells:</strong>
+                High coupling
+            </p>
+
+        </article>
+
+
+        <article>
+
+            <h3>PaymentService</h3>
+
+            <p>
+                <strong>Risk Level:</strong> Medium
+            </p>
+
+            <p>
+                <strong>Dependencies:</strong> 3
+            </p>
+
+            <p>
+                <strong>Complexity:</strong> Medium
+            </p>
+
+            <p>
+                <strong>Code Smells:</strong>
+                Long method
+            </p>
+
+        </article>
+
+
+        <article>
+
+            <h3>UserRepository</h3>
+
+            <p>
+                <strong>Risk Level:</strong> Low
+            </p>
+
+            <p>
+                <strong>Dependencies:</strong> 1
+            </p>
+
+            <p>
+                <strong>Complexity:</strong> Low
+            </p>
+
+            <p>
+                <strong>Code Smells:</strong>
+                None detected
+            </p>
+
+        </article>
+
+    </section>
+
+
+    <!-- ================= RISK ANALYSIS ================= -->
+    <section id="risk-analysis">
+
+        <h2>Risk Analysis</h2>
+
+        <p>
+            CodeAtlas identifies classes that may require
+            additional attention during development or maintenance.
+        </p>
+
+        <ul>
+
+            <li>
+                <strong>UserService:</strong>
+                High risk due to high dependency and complexity.
+            </li>
+
+            <li>
+                <strong>PaymentService:</strong>
+                Medium risk due to structural complexity.
+            </li>
+
+            <li>
+                <strong>UserRepository:</strong>
+                Low risk based on the current analysis.
+            </li>
+
+        </ul>
+
+    </section>
+
+
+    <!-- ================= CODE INSIGHTS ================= -->
+    <section id="code-insights">
+
+        <h2>Code Insights</h2>
+
+        <article>
+
+            <h3>High Coupling Detected</h3>
+
+            <p>
+                UserService has multiple dependencies and may
+                be more difficult to modify safely.
+            </p>
+
+        </article>
+
+
+        <article>
+
+            <h3>Potential Code Smell</h3>
+
+            <p>
+                PaymentService contains a long method that may
+                affect maintainability.
+            </p>
+
+        </article>
+
+
+        <article>
+
+            <h3>Change Impact</h3>
+
+            <p>
+                Changes to UserService may affect other connected
+                components in the dependency structure.
+            </p>
+
+        </article>
+
+    </section>
+
+
+    <!-- ================= ACTIONS ================= -->
+    <section id="actions">
+
+        <h2>Continue Exploring</h2>
+
+        <a href="upload.html">
+            Analyze Another Project
+        </a>
+
+        <br><br>
+
+        <a href="index.html">
+            Return to Home
+        </a>
+
+    </section>
+
+</main>
+
+
+<!-- ================= FOOTER ================= -->
+<footer>
+
+    <h3>CodeAtlas</h3>
+
+    <p>
+        Code Intelligence & Architecture Analysis
+    </p>
+
+    <p>
+        Bhumi Jain | B.Tech CSE
+    </p>
+
+</footer>
+
+</body>
+
+</html>

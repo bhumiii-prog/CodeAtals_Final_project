@@ -1,75 +1,217 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>CodeAtlas</title>
-
-    <link rel="stylesheet" href="style.css">
-
-    <!-- D3.js -->
-    <script src="https://d3js.org/d3.v7.min.js"></script>
+    <title>CodeAtlas | Map Your Code. Understand Your System.</title>
 </head>
 
 <body>
 
+<!-- ================= HEADER ================= -->
 <header>
-    <h1>CodeAtlas</h1>
-    <p>Code Repository Architecture Visualizer</p>
+
+    <div>
+        <h2>CodeAtlas</h2>
+    </div>
+
+    <nav>
+        <a href="#features">Features</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="upload.html">Analyze Project</a>
+    </nav>
+
 </header>
 
+
+<!-- ================= MAIN CONTENT ================= -->
 <main>
-    <section class="backend-test">
 
-        <h2>Backend Connection</h2>
+    <!-- ================= HERO SECTION ================= -->
+    <section id="hero">
 
-        <p id="backendMessage">Connecting to Java backend...</p>
+        <div>
+            <p>CODE INTELLIGENCE PLATFORM</p>
+
+            <h1>
+                Map your code.<br>
+                Understand your system.
+            </h1>
+
+            <p>
+                CodeAtlas analyzes Java projects to visualize
+                dependencies, identify risks, and help you
+                understand the structure of your codebase.
+            </p>
+
+            <a href="upload.html">Analyze a Project</a>
+        </div>
+
+
+        <!-- Architecture visualization placeholder -->
+        <div>
+            <h3>Architecture Preview</h3>
+
+            <p>
+                Your project architecture will appear here.
+            </p>
+
+            <p>
+                Classes → Dependencies → Risk Analysis
+            </p>
+        </div>
 
     </section>
 
-    <section class="upload-section">
 
-        <h2>Analyze Repository</h2>
+    <!-- ================= PURPOSE SECTION ================= -->
+    <section id="purpose">
 
-        <input type="file" id="repositoryInput" webkitdirectory directory multiple>
+        <h2>Understand Your Codebase Before You Change It</h2>
 
-        <button id="analyzeButton">
-            Analyze Repository
-        </button>
-
-    </section>
-
-    <section class="dashboard">
-
-        <div class="card">
-            <h3>Files</h3>
-            <p id="fileCount">0</p>
-        </div>
-
-        <div class="card">
-            <h3>Classes</h3>
-            <p id="classCount">0</p>
-        </div>
-
-        <div class="card">
-            <h3>Methods</h3>
-            <p id="methodCount">0</p>
-        </div>
+        <p>
+            Large Java projects contain many classes, dependencies,
+            and relationships that can be difficult to understand.
+            CodeAtlas helps developers visualize and analyze these
+            relationships in one place.
+        </p>
 
     </section>
 
-    <section class="graph-section">
 
-        <h2>Dependency Graph</h2>
+    <!-- ================= FEATURES SECTION ================= -->
+    <section id="features">
 
-        <div id="graph"></div>
+        <h2>Key Features</h2>
+
+        <article>
+            <h3>Architecture Intelligence</h3>
+            <p>
+                Understand how classes and components are connected
+                through dependency relationships.
+            </p>
+        </article>
+
+        <article>
+            <h3>Risk Detection</h3>
+            <p>
+                Identify classes that may require additional
+                attention based on code metrics and analysis.
+            </p>
+        </article>
+
+        <article>
+            <h3>Change Impact Analysis</h3>
+            <p>
+                Understand which parts of a project may be affected
+                when a class or component changes.
+            </p>
+        </article>
+
+        <article>
+            <h3>Code Smell Detection</h3>
+            <p>
+                Detect patterns in the code that may indicate
+                maintainability or design problems.
+            </p>
+        </article>
+
+        <article>
+            <h3>Explainable Insights</h3>
+            <p>
+                Understand why a class is considered risky instead
+                of receiving only a numerical score.
+            </p>
+        </article>
+
+    </section>
+
+
+    <!-- ================= HOW IT WORKS ================= -->
+    <section id="how-it-works">
+
+        <h2>How CodeAtlas Works</h2>
+
+        <ol>
+
+            <li>
+                <h3>Upload Your Java Project</h3>
+                <p>
+                    Provide the Java source files you want to analyze.
+                </p>
+            </li>
+
+            <li>
+                <h3>Parse the Source Code</h3>
+                <p>
+                    CodeAtlas analyzes the Java source code and
+                    extracts important structural information.
+                </p>
+            </li>
+
+            <li>
+                <h3>Build the Dependency Structure</h3>
+                <p>
+                    Relationships between classes are identified
+                    to understand the architecture of the project.
+                </p>
+            </li>
+
+            <li>
+                <h3>Analyze the Code</h3>
+                <p>
+                    CodeAtlas evaluates metrics, code smells,
+                    dependencies, and potential risks.
+                </p>
+            </li>
+
+            <li>
+                <h3>Explore the Results</h3>
+                <p>
+                    View architecture information, class details,
+                    risk information, and code insights.
+                </p>
+            </li>
+
+        </ol>
+
+    </section>
+
+
+    <!-- ================= FINAL CTA ================= -->
+    <section id="analyze">
+
+        <h2>Ready to Understand Your Codebase?</h2>
+
+        <p>
+            Upload your Java project and start exploring
+            its architecture and code insights.
+        </p>
+
+        <a href="upload.html">Analyze Your Project</a>
 
     </section>
 
 </main>
 
-<script src="app.js"></script>
+
+<!-- ================= FOOTER ================= -->
+<footer>
+
+    <h3>CodeAtlas</h3>
+
+    <p>
+        Code Intelligence & Architecture Analysis
+    </p>
+
+    <p>
+        Bhumi Jain | B.Tech CSE
+    </p>
+
+</footer>
 
 </body>
+
 </html>
