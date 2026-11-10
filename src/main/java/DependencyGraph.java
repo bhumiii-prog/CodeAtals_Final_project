@@ -2,6 +2,7 @@ import java.util.*;
 
 public class DependencyGraph {
    private final Map<String,Set<String>> adjacency=new HashMap<>();
+   private final List<Dependency> details=new ArrayList<>();
 
    public void addClass(String name){
        adjacency.putIfAbsent(name,new HashSet<>());
@@ -54,6 +55,21 @@ public class DependencyGraph {
         trail.removeLast();
         onTrail.remove(node);
         finished.add(node);
+    }
+
+    public void addDetailed(Dependency d){
+       addDependency(d.getSource(),d.getTarget());
+       details.addLast(d);
+    }
+
+    public List<Dependency> getDetails(String sourceName){
+       List<Dependency> answer=new ArrayList<>();
+       for(Dependency name:details){
+           if(name.getSource().equals(sourceName)){
+               answer.addLast(name);
+           }
+       }
+       return answer;
     }
 }
 
