@@ -37,7 +37,6 @@ public class DependencyGraph {
    }
 
     private void visit(String node,Deque<String> trail,Set<String> onTrail,Set<String> finished,List<List<String>> results){
-        System.out.println("Visiting "+node);
         trail.addLast(node);
         onTrail.add(node);
         for(String next:getDependencies(node)){
