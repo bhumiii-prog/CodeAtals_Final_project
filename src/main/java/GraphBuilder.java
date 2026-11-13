@@ -1,18 +1,18 @@
 import com.github.javaparser.*;
 import com.github.javaparser.ast.*;
 import com.github.javaparser.ast.body.*;
-import com.github.javaparser.ast.expr.ObjectCreationExpr;
-import com.github.javaparser.ast.expr.VariableDeclarationExpr;
+import com.github.javaparser.ast.expr.*;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
 import com.github.javaparser.ast.type.ReferenceType;
-
+import com.github.javaparser.ast.type.Type;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.*;
 
 public class GraphBuilder {
-    private static int lineOf(ClassOrInterfaceType ref) {
+    private static int lineOf(Node ref) {
         int line;
         Optional<TokenRange> loc = ref.getTokenRange();
         if (loc.isEmpty()) {
@@ -72,6 +72,17 @@ public class GraphBuilder {
                         return DependencyKind.THROWS;
                     }
                 }
+            } else if (p instanceof ClassOrInterfaceType){
+                ClassOrInterfaceType outer=(ClassOrInterfaceType)p;
+                Optional<NodeList<Type>> t=outer.getTypeArguments();
+                if(t.isPresent()){
+                    NodeList<Type> type=t.get();
+                    for(Type y:type){
+                        if(y==r){
+                            return DependencyKind.GENERIC_ARGUMENT;
+                        }
+                    }
+                }
             }
         }
 
@@ -103,7 +114,7 @@ public class GraphBuilder {
                 }
             }else{
                 skipped.addLast(file);
-//            List<String> errorLine=Files.readAllLines(Path.of(fileName));
+//            List<String> errorLine= Files.readAllLines(Path.of(path));
 //           List<Problem> issues= result.getProblems();
 //           for (Problem p: issues){
 //               Optional<TokenRange> s=p.getLocation();
@@ -179,10 +190,41 @@ public class GraphBuilder {
                         Dependency k = new Dependency(myName, target, kindOf(t1), lineOf(t1), myName + " uses " + target + " as " + kindOf(t1));
                         graph.addDetailed(k);
                     }
-
-
                 }
 
+                for(NameExpr ne:type.findAll(NameExpr.class)){
+                    boolean isScope=false;
+                    Optional<Node> p=ne.getParentNode();
+                    if(p.isPresent()){
+                        Node parent=p.get();
+                        if(parent instanceof MethodCallExpr){
+                            MethodCallExpr a=(MethodCallExpr)parent;
+                            Optional<Expression> e=a.getScope();
+                            if(e.isPresent()){
+                                Expression expression=e.get();
+                                if(expression==ne){
+                                    isScope=true;
+                                }
+                            }
+                        } else if (parent instanceof FieldAccessExpr){
+                           Expression x=((FieldAccessExpr) parent).getScope();
+                           if(x==ne){
+                               isScope=true;
+                           }
+                        }
+                        if(!isScope){
+                            continue;
+                        }
+                    }
+
+                    String target=resolve(cu,ne.getNameAsString(),known);
+                    if(target==null||target.equals(myName)){
+                        continue;
+                    }else{
+                        Dependency d=new Dependency(myName,target,DependencyKind.STATIC_ACCESS,lineOf(ne),myName+" uses static member of "+target);
+                        graph.addDetailed(d);
+                    }
+                }
             }
         }
         return new AnalysisResult(graph,skipped);
