@@ -70,5 +70,24 @@ public class DependencyGraph {
        }
        return answer;
     }
+
+    public Set<String> getDependents(String class_name){
+       Set<String> answer=new HashSet<>();
+       for(String s:getAllClasses()){
+           Set<String> dependency=getDependencies(s);
+           if(dependency.contains(class_name)){
+               answer.add(s);
+           }
+       }
+       return answer;
+    }
+
+    public int fanIn(String class_name){
+       return getDependents(class_name).size();
+    }
+
+    public int fanOut(String class_name){
+        return getDependencies(class_name).size();
+    }
 }
 

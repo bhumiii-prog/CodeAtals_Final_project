@@ -10,6 +10,6 @@ class Broken{
 
 class Correct extends Broken{
     public void display(){
-        System.out.println("I correct broken class");
+        System.out.println("I correct broken class")
     }
 }

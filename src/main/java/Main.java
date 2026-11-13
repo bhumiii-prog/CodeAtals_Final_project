@@ -11,6 +11,7 @@ public class Main {
         DependencyGraph graph=result.getGraph();
         for(String n: graph.getAllClasses()){
             System.out.println(n+"->"+graph.getDependencies(n));
+            System.out.println(n+" dependents:"+graph.getDependents(n)+",fan-in:"+graph.fanIn(n)+",fan-out:"+graph.fanOut(n));
         }
         System.out.println(graph.findCycles());
         System.out.println(result.getSkipped());

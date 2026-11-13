@@ -94,7 +94,7 @@ public class GraphBuilder {
         ParserConfiguration parse=new ParserConfiguration();
         parse.setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17);
         JavaParser parser = new JavaParser(parse);
-        List<Path> skipped =new ArrayList<>();
+        List<SkippedFile> skipped =new ArrayList<>();
         Set<String> known = new HashSet<>();
         List<CompilationUnit> trees = new ArrayList<>();
         String file_name=path;
@@ -112,28 +112,31 @@ public class GraphBuilder {
                         known.add(name.get());
                     }
                 }
-            }else{
-                skipped.addLast(file);
-//            List<String> errorLine= Files.readAllLines(Path.of(path));
-//           List<Problem> issues= result.getProblems();
-//           for (Problem p: issues){
-//               Optional<TokenRange> s=p.getLocation();
-//               if(s.isPresent()) {
-//                   TokenRange range = s.get();
-//                   JavaToken position = range.getBegin();
-//                   Optional<Range> r = position.getRange();
-//                   if (r.isPresent()) {
-//                       Range exactRange = r.get();
-//                       Position exactPosition = exactRange.begin;
-//                       System.out.println("Position of error:(line " + exactPosition.line + ",col " + exactPosition.column + ")");
-//                       System.out.println("Line of error:\n\n" + errorLine.get(exactPosition.line - 1));
-//                       int extraSpace = exactPosition.column;
-//                       System.out.println(" ".repeat(exactPosition.column) + "^^");
-//                   }
-//               }
-//           }
-//        }
-
+            }else {
+                List<String> errorLine = Files.readAllLines(Path.of(path));
+                List<Problem> issues = result.getProblems();
+                if(issues.isEmpty()){
+                    SkippedFile s=new SkippedFile(Path.of(path),0,0,"unknown parse error");
+                    skipped.addLast(s);
+                }else {
+                    for (Problem p : issues) {
+                        Optional<TokenRange> s = p.getLocation();
+                        if (s.isPresent()) {
+                            TokenRange range = s.get();
+                            JavaToken position = range.getBegin();
+                            Optional<Range> r = position.getRange();
+                            if (r.isPresent()) {
+                                Range exactRange = r.get();
+                                Position exactPosition = exactRange.begin;
+                                System.out.println("Position of error:(line " + exactPosition.line + ",col " + exactPosition.column + ")");
+                                System.out.println("Line of error:\n\n" + errorLine.get(exactPosition.line - 1));
+                                System.out.println(" ".repeat(exactPosition.column) + "^^");
+                                SkippedFile skip=new SkippedFile(Path.of(path),exactPosition.line,exactPosition.column,p.getMessage());
+                                skipped.addLast(skip);
+                            }
+                        }
+                    }
+                }
             }
         }
 

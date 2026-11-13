@@ -4,9 +4,9 @@ import java.util.List;
 
 public class AnalysisResult {
     private final DependencyGraph graph;
-    private final List<Path> skipped;
+    private final List<SkippedFile> skipped;
 
-    public AnalysisResult(DependencyGraph graph,List<Path> skipped) {
+    public AnalysisResult(DependencyGraph graph,List<SkippedFile> skipped) {
         this.skipped=skipped;
         this.graph=graph;
     }
@@ -15,7 +15,7 @@ public class AnalysisResult {
         return graph;
     }
 
-    public List<Path> getSkipped() {
+    public List<SkippedFile> getSkipped() {
         return skipped;
     }
 }
