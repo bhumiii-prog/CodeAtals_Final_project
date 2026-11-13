@@ -2,7 +2,10 @@ import com.github.javaparser.*;
 import com.github.javaparser.ast.*;
 import com.github.javaparser.ast.body.*;
 import com.github.javaparser.ast.expr.ObjectCreationExpr;
+import com.github.javaparser.ast.expr.VariableDeclarationExpr;
 import com.github.javaparser.ast.type.ClassOrInterfaceType;
+import com.github.javaparser.ast.type.ReferenceType;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Path;
@@ -43,6 +46,11 @@ public class GraphBuilder {
                 if(m.getType()==r){
                     return DependencyKind.RETURN_TYPE;
                 }
+                for(ReferenceType t:m.getThrownExceptions()){
+                    if(t==r){
+                        return DependencyKind.THROWS;
+                    }
+                }
             }else if(p instanceof VariableDeclarator){
                 Optional<Node> elder=p.getParentNode();
                 if(elder.isPresent()){
@@ -50,10 +58,20 @@ public class GraphBuilder {
                     if(e instanceof FieldDeclaration){
                         return DependencyKind.FIELD;
                     }
+                    if(e instanceof VariableDeclarationExpr){
+                        return DependencyKind.LOCAL_VARIABLE;
+                    }
                 }
 
             } else if (p instanceof EnumDeclaration || p instanceof RecordDeclaration){
                 return DependencyKind.IMPLEMENTS;
+            } else if (p instanceof ConstructorDeclaration){
+                ConstructorDeclaration c=(ConstructorDeclaration)p;
+                for(ReferenceType f:c.getThrownExceptions()){
+                    if(f==r) {
+                        return DependencyKind.THROWS;
+                    }
+                }
             }
         }
 
