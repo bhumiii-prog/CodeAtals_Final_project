@@ -52,6 +52,8 @@ public class GraphBuilder {
                     }
                 }
 
+            } else if (p instanceof EnumDeclaration || p instanceof RecordDeclaration){
+                return DependencyKind.IMPLEMENTS;
             }
         }
 
@@ -59,7 +61,10 @@ public class GraphBuilder {
     }
     public AnalysisResult build(String path)throws IOException {
         ProjectScanner files = new ProjectScanner();
-        JavaParser parser = new JavaParser();//created object of javaparser class from JavaParser library which is used to parse java code and understand the code structure
+        //created object of javaparser class from JavaParser library which is used to parse java code and understand the code structure
+        ParserConfiguration parse=new ParserConfiguration();
+        parse.setLanguageLevel(ParserConfiguration.LanguageLevel.JAVA_17);
+        JavaParser parser = new JavaParser(parse);
         List<Path> skipped =new ArrayList<>();
         Set<String> known = new HashSet<>();
         List<CompilationUnit> trees = new ArrayList<>();
@@ -70,8 +75,9 @@ public class GraphBuilder {
             if (result.isSuccessful()) {
                 CompilationUnit cu = result.getResult().get();
                 List<ClassOrInterfaceDeclaration> foundClasses = cu.findAll(ClassOrInterfaceDeclaration.class);
+                NodeList<TypeDeclaration<?>> type=cu.getTypes();
                 trees.addLast(cu);
-                for (ClassOrInterfaceDeclaration c : foundClasses) {
+                for (TypeDeclaration<?> c : type) {
                     Optional<String> name=c.getFullyQualifiedName();
                     if(name.isPresent()) {
                         known.add(name.get());
@@ -106,38 +112,40 @@ public class GraphBuilder {
         for(String classes:known){
             graph.addClass(classes);
         }
-
+        System.out.println(known);
         for(CompilationUnit cu:trees){
-            List<ClassOrInterfaceDeclaration> foundClasses = cu.findAll(ClassOrInterfaceDeclaration.class);
-            for (ClassOrInterfaceDeclaration c : foundClasses){
-                List<ClassOrInterfaceType> t=c.findAll(ClassOrInterfaceType.class);
-                Optional<String> naam=c.getFullyQualifiedName();
+
+            for (TypeDeclaration<?> type: cu.getTypes()){
+                List<ClassOrInterfaceType> t=type.findAll(ClassOrInterfaceType.class);
+                Optional<String> naam=type.getFullyQualifiedName();
                 String myName;
                 if(naam.isEmpty()){
                     continue;
                 }else{
                     myName=naam.get();
                 }
-                for(ClassOrInterfaceType parent:c.getExtendedTypes()) {
-                    String target=resolve(cu, parent.getNameAsString(), known);
-                    if (target==null || target.equals(myName)) {
-                        continue;
-                    }else{
-                        Dependency sup = new Dependency(myName, target, DependencyKind.EXTENDS, lineOf(parent), "the " + myName + " extends " + target);
-                        graph.addDetailed(sup);
+                if(type instanceof ClassOrInterfaceDeclaration) {
+                    ClassOrInterfaceDeclaration cls=(ClassOrInterfaceDeclaration)type;
+                    for (ClassOrInterfaceType parent : cls.getExtendedTypes()) {
+                        String target = resolve(cu, parent.getNameAsString(), known);
+                        if (target == null || target.equals(myName)) {
+                            continue;
+                        } else {
+                            Dependency sup = new Dependency(myName, target, DependencyKind.EXTENDS, lineOf(parent), "the " + myName + " extends " + target);
+                            graph.addDetailed(sup);
+                        }
+                    }
+
+                    for (ClassOrInterfaceType behave : cls.getImplementedTypes()) {
+                        String target = resolve(cu, behave.getNameAsString(), known);
+                        if (target == null || target.equals(myName)) {
+                            continue;
+                        } else {
+                            Dependency temp = new Dependency(myName, target, DependencyKind.IMPLEMENTS, lineOf(behave), "the " + myName + " implements " + target);
+                            graph.addDetailed(temp);
+                        }
                     }
                 }
-
-                for(ClassOrInterfaceType behave:c.getImplementedTypes()) {
-                    String target=resolve(cu, behave.getNameAsString(), known);
-                    if (target==null || target.equals(myName)) {
-                        continue;
-                    }else{
-                        Dependency temp = new Dependency(myName, target, DependencyKind.IMPLEMENTS, lineOf(behave), "the " + myName + " implements " + target);
-                        graph.addDetailed(temp);
-                    }
-                }
-
                 for(ClassOrInterfaceType t1:t){
                    Optional<Node> parent=t1.getParentNode();
                    if(parent.isPresent()){
