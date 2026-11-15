@@ -71,6 +71,10 @@ public class DependencyGraph {
        return answer;
     }
 
+    public List<Dependency> getAllDetails() {
+        return new ArrayList<>(details);
+    }
+
     public Set<String> getDependents(String class_name){
        Set<String> answer=new HashSet<>();
        for(String s:getAllClasses()){
@@ -89,5 +93,101 @@ public class DependencyGraph {
     public int fanOut(String class_name){
         return getDependencies(class_name).size();
     }
+
+    public Map<String,Integer> getImpact(String class_name){
+       Map<String,Integer> answer=new HashMap<>();
+       Deque<String> waiting=new ArrayDeque<>();
+       if(!getAllClasses().contains(class_name)){
+           return answer;
+       }
+        waiting.addLast(class_name);
+
+       while(!waiting.isEmpty()){
+           String current= waiting.removeFirst();
+           int currentRing;
+           if(current.equals(class_name)){
+               currentRing=0;
+           }else{
+               currentRing=answer.get(current);
+           }
+           for(String dependent:getDependents(current)){
+               if(!dependent.equals(class_name) && !answer.containsKey(dependent)){
+                   answer.put(dependent,currentRing+1);
+                   waiting.addLast(dependent);
+               }
+           }
+       }
+       return answer;
+    }
+
+
+    public List<String> finishOrder() {
+        Set<String> visited = new HashSet<>();
+        List<String> order = new ArrayList<>();
+        for (String node : new TreeSet<>(getAllClasses())) {
+            if (!visited.contains(node)) {
+                finishVisit(node, visited, order);
+            }
+        }
+        return order;
+    }
+
+    private void finishVisit(String node, Set<String> visited, List<String> order) {
+        visited.add(node);
+        for (String next : new TreeSet<>(getDependencies(node))) {
+            if (!visited.contains(next)) {
+                finishVisit(next, visited, order);
+            }
+        }
+        order.add(node);
+    }
+
+    public List<Set<String>> stronglyConnectedGroups() {
+        List<String> reversedOrder = new ArrayList<>(finishOrder());
+        Collections.reverse(reversedOrder);
+        Set<String> assigned = new HashSet<>();
+        List<Set<String>> groups = new ArrayList<>();
+
+        for (String node : reversedOrder) {
+            if (!assigned.contains(node)) {
+                Set<String> group = new TreeSet<>();
+                collectGroup(node, assigned, group);
+                groups.add(group);
+            }
+        }
+        return groups;
+    }
+
+    private void collectGroup(String node, Set<String> assigned, Set<String> group) {
+        assigned.add(node);
+        group.add(node);
+
+        for (String dependent : new TreeSet<>(getDependents(node))) {
+            if (!assigned.contains(dependent)) {
+                collectGroup(dependent, assigned, group);
+            }
+        }
+    }
+
+    public Set<String> classesInCycles() {
+        Set<String> answer = new TreeSet<>();
+        for (Set<String> group : stronglyConnectedGroups()) {
+            if (group.size() > 1) {
+                answer.addAll(group);
+            }
+        }
+        return answer;
+    }
+
+    public List<Set<String>> cycleGroups() {
+        List<Set<String>> answer = new ArrayList<>();
+        for (Set<String> group : stronglyConnectedGroups()) {
+            if (group.size() > 1) {
+                answer.add(group);
+            }
+        }
+        return answer;
+    }
+
 }
 
