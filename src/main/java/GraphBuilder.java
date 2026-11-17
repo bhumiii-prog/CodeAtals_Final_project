@@ -12,7 +12,7 @@ import java.nio.file.Path;
 import java.util.*;
 
 public class GraphBuilder {
-    private static int lineOf(Node ref) {
+    public static int lineOf(Node ref) {
         int line;
         Optional<TokenRange> loc = ref.getTokenRange();
         if (loc.isEmpty()) {
@@ -33,7 +33,7 @@ public class GraphBuilder {
         return line;
     }
 
-    static DependencyKind kindOf(ClassOrInterfaceType r) {
+    public static DependencyKind kindOf(ClassOrInterfaceType r) {
         Optional<Node> parent= r.getParentNode();
         if(parent.isPresent()){
             Node p=parent.get();
@@ -230,7 +230,7 @@ public class GraphBuilder {
                 }
             }
         }
-        return new AnalysisResult(graph,skipped);
+        return new AnalysisResult(graph,skipped,trees);
     }
 
     private static String resolve(CompilationUnit tree,String short_name,Set<String> known){

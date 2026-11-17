@@ -189,5 +189,48 @@ public class DependencyGraph {
         return answer;
     }
 
+    public List<String> shortestPath(String from, String to) {
+        if (!getAllClasses().contains(from)
+                || !getAllClasses().contains(to)) {
+            return new ArrayList<>();
+        }
+
+        if (from.equals(to)) {
+            return new ArrayList<>(List.of(from));
+        }
+        Deque<String> queue = new ArrayDeque<>();
+        Set<String> visited = new HashSet<>();
+        Map<String, String> cameFrom = new HashMap<>();
+        queue.addLast(from);
+        visited.add(from);
+
+        while (!queue.isEmpty()) {
+            String current = queue.removeFirst();
+            for (String next : new TreeSet<>(getDependencies(current))) {
+                if (!visited.contains(next)) {
+                    visited.add(next);
+                    cameFrom.put(next, current);
+                    if (next.equals(to)) {
+                        return buildPath(cameFrom, from, to);
+                    }
+                    queue.addLast(next);
+                }
+            }
+        }
+        return new ArrayList<>();
+    }
+
+    private List<String> buildPath(Map<String, String> cameFrom, String from, String to) {
+        List<String> path = new ArrayList<>();
+        String current = to;
+        path.add(current);
+
+        while (!current.equals(from)) {
+            current = cameFrom.get(current);
+            path.add(current);
+        }
+        Collections.reverse(path);
+        return path;
+    }
 }
 
