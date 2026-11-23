@@ -107,11 +107,13 @@ public class GraphBuilder {
                 NodeList<TypeDeclaration<?>> type=cu.getTypes();
                 trees.addLast(cu);
                 for (TypeDeclaration<?> c : type) {
-                    Optional<String> name=c.getFullyQualifiedName();
-                    if(name.isPresent()) {
-                        known.add(name.get());
-                    }
+                    String packageName = cu.getPackageDeclaration()
+                            .map(p -> p.getNameAsString() + ".")
+                            .orElse("");
+                    String className = packageName + c.getNameAsString();
+                    known.add(className);
                 }
+
             }else {
                 List<String> errorLine = Files.readAllLines(Path.of(path));
                 List<Problem> issues = result.getProblems();
@@ -140,11 +142,18 @@ public class GraphBuilder {
             }
         }
 
-        DependencyGraph graph=new DependencyGraph();
-        for(String classes:known){
-            graph.addClass(classes);
+        System.out.println("DEBUG: Known classes = " + known);
+
+        DependencyGraph graph = new DependencyGraph();
+
+        for (String className : known) {
+            graph.addClass(className);
         }
-        System.out.println(known);
+
+        System.out.println(
+                "DEBUG: Classes inside graph = " + graph.getAllClasses()
+        );
+
         for(CompilationUnit cu:trees){
 
             for (TypeDeclaration<?> type: cu.getTypes()){

@@ -53,7 +53,7 @@ public class Finding {
                 ", member='" + member + '\'' +
                 ", metric='" + metric + '\'' +
                 ", line=" + line +
-                ", value=" + value +
+                ", complexity=" + value +
                 ", message='" + message + '\'' +
                 '}';
     }

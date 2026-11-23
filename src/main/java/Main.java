@@ -1,241 +1,52 @@
-import com.github.javaparser.ast.*;
-import com.github.javaparser.ast.body.*;
 import java.io.IOException;
-import java.util.*;
-import com.github.javaparser.*;
+import java.util.List;
 
 public class Main {
-
-    private static void printCycleResults(String label, DependencyGraph graph) {
-        System.out.println("\n========== " + label + " ==========");
-        System.out.println("findCycles(): " + graph.findCycles());
-        System.out.println("stronglyConnectedGroups(): " + graph.stronglyConnectedGroups());
-        System.out.println("classesInCycles(): " + graph.classesInCycles());
-        System.out.println("cycleGroups(): " + graph.cycleGroups());
-        boolean finderDetectsCycle = !graph.findCycles().isEmpty();
-        boolean sccDetectsCycle = !graph.classesInCycles().isEmpty();
-        System.out.println("Agreement: " + (finderDetectsCycle == sccDetectsCycle));
-    }
-
     public static void main(String[] args) throws IOException {
-//        GraphBuilder map=new GraphBuilder();
-//        AnalysisResult result=map.build("samples/LayerBad");
-//        DependencyGraph graph=result.getGraph();
-//
-//        for(String n: graph.getAllClasses()){
-//            System.out.println(n+"->"+graph.getDependencies(n));
-//            System.out.println(n+" dependents:"+graph.getDependents(n)+",fan-in:"+graph.fanIn(n)+",fan-out:"+graph.fanOut(n));
-//            System.out.println(graph.getImpact(n));
-//            System.out.println(PackageAnalyzer.packageOf(n));
-//            System.out.println(PackageAnalyzer.buildPackageGraph(graph));
-//        }
-//        System.out.println(graph.findCycles());
-//        System.out.println(result.getSkipped());
-//        for(String all:graph.getAllClasses()) {
-//            System.out.println("Class:"+all);
-//            System.out.println(graph.getDetails(all).size());
-//            if (graph.getDetails(all).isEmpty()) {
-//                System.out.println("no dependency");
-//            } else {
-//                for(int i=0;i<graph.getDetails(all).size();i++) {
-//                    System.out.println(graph.getDetails(all).get(i).getKind()+",");
-//                    System.out.println(graph.getDetails(all).get(i).getReason());
-//                }
-//            }
-//        }
-//
-//
-//        DependencyGraph packageGraph = PackageAnalyzer.buildPackageGraph(graph);
-//        for (String p : packageGraph.getAllClasses()) {
-//            System.out.println(p + " -> " + packageGraph.getDependencies(p));
-//            System.out.println("Fan-in: " + packageGraph.fanIn(p)
-//                    + ", Fan-out: " + packageGraph.fanOut(p));
-//        }
-//
-//        System.out.println("Package cycles: " + packageGraph.findCycles());
-//
-//        RuleEngine engine = new RuleEngine();
-//        engine.addRule(new ForbiddenDependencyRule("repository", "controller"));
-//        engine.addRule(new ForbiddenDependencyRule("controller", "repository"));
-//        engine.addRule(new MaxFanOutRule(1));
-//        List<Violation> violations = engine.run(graph);
-//        for (Violation v : violations) {
-//            System.out.println("Rule: " + v.getRuleName());
-//            System.out.println("Source: " + v.getSource());
-//            System.out.println("Target: " + v.getTarget());
-//            System.out.println("Line: " + v.getLine());
-//            System.out.println("Message: " + v.getMessage());
-//        }
 
-//        DependencyGraph testGraph = new DependencyGraph();
-//        testGraph.addDependency("A", "B");
-//        testGraph.addDependency("A", "C");
-//        testGraph.addDependency("B", "D");
-//        testGraph.addDependency("C", "D");
-//        testGraph.addDependency("D", "A");
-//        System.out.println("Cycles found: " + testGraph.findCycles());
-//        Set<String> cycleClasses = new HashSet<>();
-//
-//        for (List<String> cycle : testGraph.findCycles()) {
-//            for (String name : cycle) {
-//                cycleClasses.add(name);
-//            }
-//        }
-//        System.out.println("Classes in reported cycles: " + cycleClasses);
+        // 1. Set up architecture rules
+        RuleEngine ruleEngine = new RuleEngine();
+        ruleEngine.addRule(new MaxFanOutRule(15));
 
+        // 2. Analyze the project
+        AnalysisService service = new AnalysisService();
+        ProjectReport report = service.analyze("samples/kind", ruleEngine);
 
-//        DependencyGraph chain = new DependencyGraph();
-//        chain.addDependency("A", "B");
-//        chain.addDependency("B", "C");
-//        System.out.println("Chain: " + chain.finishOrder());
-//
-//        DependencyGraph fiveArrow = new DependencyGraph();
-//        fiveArrow.addDependency("A", "B");
-//        fiveArrow.addDependency("A", "C");
-//        fiveArrow.addDependency("B", "D");
-//        fiveArrow.addDependency("C", "D");
-//        fiveArrow.addDependency("D", "A");
-//        System.out.println("Five-arrow: " + fiveArrow.finishOrder());
-//
-//        DependencyGraph twoGroups = new DependencyGraph();
-//        twoGroups.addDependency("A", "B");
-//        twoGroups.addDependency("B", "C");
-//        twoGroups.addDependency("C", "A");
-//        twoGroups.addDependency("C", "D");
-//        twoGroups.addDependency("D", "E");
-//        twoGroups.addDependency("E", "D");
-//        System.out.println("Two groups: " + twoGroups.finishOrder());
-//
-//        DependencyGraph cycleGraph = new GraphBuilder().build("samples/cycle").getGraph();
-//        System.out.println("Cycle groups: "+ cycleGraph.stronglyConnectedGroups());
-//
-//        DependencyGraph diamondGraph = new GraphBuilder().build("samples/Diamond").getGraph();
-//        System.out.println("Diamond groups: " + diamondGraph.stronglyConnectedGroups());
+        // 3. Print project overview
+        System.out.println("=== CodeAtlas Project Report ===");
+        System.out.println("Folder: " + report.getFolder());
+        System.out.println("Number of classes: " + report.getClasses().size());
+        System.out.println("Classes:"+report.getClasses());
 
-//        // TEST 1: Chain
-//        DependencyGraph chain = new DependencyGraph();
-//        chain.addDependency("A", "B");
-//        chain.addDependency("B", "C");
-//        printCycleResults("Chain", chain);
-//
-//        // TEST 2: Five-arrow graph
-//        DependencyGraph fiveArrow = new DependencyGraph();
-//        fiveArrow.addDependency("A", "B");
-//        fiveArrow.addDependency("A", "C");
-//        fiveArrow.addDependency("B", "D");
-//        fiveArrow.addDependency("C", "D");
-//        fiveArrow.addDependency("D", "A");
-//        printCycleResults("Five-arrow", fiveArrow);
-//
-//        // TEST 3: Two groups
-//        DependencyGraph twoGroups = new DependencyGraph();
-//        twoGroups.addDependency("A", "B");
-//        twoGroups.addDependency("B", "C");
-//        twoGroups.addDependency("C", "A");
-//        twoGroups.addDependency("C", "D");
-//        twoGroups.addDependency("D", "E");
-//        twoGroups.addDependency("E", "D");
-//        printCycleResults("Two groups", twoGroups);
-//
-//        // TEST 4: Cycle sample folder
-//        GraphBuilder builder = new GraphBuilder();
-//        AnalysisResult cycleResult = builder.build("samples/cycle");
-//        DependencyGraph cycleGraph = cycleResult.getGraph();
-//        printCycleResults("cycle folder", cycleGraph);
-//
-//        // TEST 5: Diamond sample folder
-//        AnalysisResult diamondResult = builder.build("samples/Diamond");
-//        DependencyGraph diamondGraph = diamondResult.getGraph();
-//        printCycleResults("Diamond folder", diamondGraph);
-//
-//        // TEST 6: Layers package graph
-//        AnalysisResult layersResult = builder.build("samples/Layer");
-//        DependencyGraph layersGraph = layersResult.getGraph();
-//        DependencyGraph layersPackageGraph = PackageAnalyzer.buildPackageGraph(layersGraph);
-//        printCycleResults("Layer package graph", layersPackageGraph);
-//
-//        // TEST 7: LayersBad package graph
-//        AnalysisResult badResult = builder.build("samples/LayerBad");
-//        DependencyGraph badGraph = badResult.getGraph();
-//        DependencyGraph badPackageGraph = PackageAnalyzer.buildPackageGraph(badGraph);
-//        printCycleResults("LayerBad package graph", badPackageGraph);
+        // 4. Print top 3 classes by risk
+        System.out.println("\n=== Top 3 Classes by Risk ===");
+        List<ClassReport> topThree = Ranker.topK(report.getClasses(), Ranker.byRisk(new HeuristicRiskScorer()), 3);
 
-//                // Test 1 and 2: Chain A -> B -> C
-//                DependencyGraph chain = new DependencyGraph();
-//                chain.addDependency("A", "B");
-//                chain.addDependency("B", "C");
-//
-//                testPath(chain, "Chain: A to C", "A", "C");
-//                testPath(chain, "Chain: C to A", "C", "A");
-//
-//
-//                // Test 3: Diamond A -> B, A -> C, B -> D, C -> D
-//                DependencyGraph diamond = new DependencyGraph();
-//                diamond.addDependency("A", "B");
-//                diamond.addDependency("A", "C");
-//                diamond.addDependency("B", "D");
-//                diamond.addDependency("C", "D");
-//
-//                testPath(diamond, "Diamond: A to D", "A", "D");
-//
-//
-//                // Test 4 and 5: Cycle A -> B -> C -> A
-//                DependencyGraph cycle = new DependencyGraph();
-//                cycle.addDependency("A", "B");
-//                cycle.addDependency("B", "C");
-//                cycle.addDependency("C", "A");
-//
-//                testPath(cycle, "Cycle: A to C", "A", "C");
-//                testPath(cycle, "Cycle: C to B", "C", "B");
-//
-//
-//                // Test 6: Same start and destination
-//                testPath(cycle, "Cycle: A to A", "A", "A");
-//
-//
-//                // Test 7: Destination does not exist
-//                testPath(cycle, "Missing destination", "A", "Z");
-//
-//
-//                // Test 8: Layers folder
-//                try {
-//                    GraphBuilder builder = new GraphBuilder();
-//                    AnalysisResult result = builder.build("samples/Layer");
-//                    DependencyGraph layers = result.getGraph();
-//                    testPath(
-//                            layers,
-//                            "Layer: Controller to Repository",
-//                            "controller.OrderController",
-//                            "repository.OrderRepository"
-//                    );
-//
-//                } catch (Exception e) {
-//                    System.out.println("Layers test could not run: " + e.getMessage());
-//                }
-//            }
-//
-//            private static void testPath(
-//                    DependencyGraph graph,
-//                    String label,
-//                    String from,
-//                    String to) {
-//
-//                List<String> path = graph.shortestPath(from, to);
-//
-//                System.out.println("\n" + label);
-//                System.out.println("Path: " + path);
-//
-//                if (path.isEmpty()) {
-//                    System.out.println("Depth: no path");
-//                } else {
-//                    System.out.println("Depth: " + (path.size() - 1));
-//                }
+        for (ClassReport classReport : topThree) {
+            RiskScore score = report.getScores().get(classReport.getClass_name());
+            System.out.println(classReport.getClass_name() + " | Risk: " + (score == null ? "N/A" : score.getTotal()));
+        }
 
-        GraphBuilder graph=new GraphBuilder();
-        AnalysisResult result=graph.build("samples/kind");
-        Analyzer a=new MethodCountAnalyzer();
-        System.out.print(a.analyze(result));
-
+        // 5. Print analysis summary
+        System.out.println("\n=== Analysis Summary ===");
+        System.out.println(
+                "Findings: " + report.getFindings().size()
+        );
+        System.out.println(
+                "Outliers: " + report.getOutliers().size()
+        );
+        System.out.println(
+                "Class cycle groups: " + report.getCycleGroups().size()
+        );
+        System.out.println(
+                "Package cycle groups: "
+                        + report.getPackageCycleGroups().size()
+        );
+        System.out.println(
+                "Rule violations: " + report.getViolations().size()
+        );
+        System.out.println(
+                "Skipped files: " + report.getSkipped().size()
+        );
     }
 }
-

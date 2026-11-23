@@ -1,5 +1,4 @@
 import com.github.javaparser.ast.CompilationUnit;
-
 import java.util.List;
 
 public class AnalysisResult {
