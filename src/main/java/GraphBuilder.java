@@ -115,10 +115,10 @@ public class GraphBuilder {
                 }
 
             }else {
-                List<String> errorLine = Files.readAllLines(Path.of(path));
+                List<String> errorLine = Files.readAllLines(file);
                 List<Problem> issues = result.getProblems();
                 if(issues.isEmpty()){
-                    SkippedFile s=new SkippedFile(Path.of(path),0,0,"unknown parse error");
+                    SkippedFile s=new SkippedFile(file,0,0,"unknown parse error");
                     skipped.addLast(s);
                 }else {
                     for (Problem p : issues) {
