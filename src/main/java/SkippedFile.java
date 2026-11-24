@@ -13,8 +13,8 @@ public class SkippedFile {
         this.message = message;
     }
 
-    public Path getPath() {
-        return path;
+    public String getPath() {
+        return path.toString();
     }
 
     public int getLine() {

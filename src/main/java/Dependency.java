@@ -29,7 +29,10 @@ public class Dependency {
         return kind;
     }
 
-    @Override
+    public int getLine() {
+        return line;
+    }
+
     public String toString() {
         return "Dependency{" +
                 "source='" + source + '\'' +
@@ -38,9 +41,5 @@ public class Dependency {
                 ", kind=" + kind +
                 ", line=" + line +
                 '}';
-    }
-
-    public int getLine() {
-        return line;
     }
 }
