@@ -800,3 +800,11 @@ td:first-child {
     border-radius: 6px;
     cursor: pointer;
 }
+
+/* Keyboard focus for dependency graph nodes */
+.graph-node:focus {
+    outline: none;
+}
+.graph-node:focus .selection-ring {
+    opacity: 1;
+}

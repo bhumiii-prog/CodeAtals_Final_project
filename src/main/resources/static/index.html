@@ -119,6 +119,9 @@
 
     <div class="graph-wrap">
         <h2>Dependency graph</h2>
+        <p id="cycle-note" aria-live="polite">
+            No circular dependencies found.
+        </p>
         <div class="graph-controls">
             <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
             <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
@@ -135,6 +138,7 @@
             <span>🟡 Yellow: Medium risk</span>
             <span>🔴 Red: Higher risk</span>
             <span>↗ Arrow: Dependency direction</span>
+            <span>A thick red outline and red arrows mark classes that depend on each other in a loop.</span>
             <span>Larger boxes indicate higher risk</span>
         </div>
     </div>

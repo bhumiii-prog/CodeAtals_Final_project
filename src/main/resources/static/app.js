@@ -7,6 +7,8 @@ const tableBody = document.getElementById("rows");
 let currentReport=null;
 let graphSimulation = null;
 let zoom=null;
+let selected=null;
+const CYCLE_RED = "#f13636";
 
 document.getElementById("zoom-in").addEventListener("click", () => {
     d3.select("#graph")
@@ -295,8 +297,33 @@ function showDetails(className) {
     panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+function selectClass(className) {
+    selected = className;
+    showDetails(className);
+
+    document.querySelectorAll(".class-row").forEach(row => {
+        row.classList.toggle(
+            "selected",
+            row.dataset.className === className
+        );
+    });
+
+    d3.selectAll(".graph-node")
+        .select(".selection-ring")
+        .attr("opacity", d =>
+            d.id === className ? 1 : 0
+        );
+}
+
 function drawGraph(report) {
     const svg = d3.select("#graph");
+
+    selected = null;
+    document.getElementById("panel").hidden = true;
+
+    document.querySelectorAll(".class-row").forEach(row => {
+        row.classList.remove("selected");
+    });
 
     // Stop the previous graph animation.
     if (graphSimulation) {
@@ -314,7 +341,7 @@ function drawGraph(report) {
         const scoreInfo = report.scores[className] || {};
         const risk = scoreInfo.total ?? 0;
 
-        const inCycle = (report.cycles || []).some(group =>
+        const inCycle = (report.cycleGroups || []).some(group =>
             group.includes(className)
         );
         return {
@@ -324,6 +351,27 @@ function drawGraph(report) {
         };
     });
     const nodeNames = new Set(nodes.map(node => node.id));
+
+    const cycleGroupByName = new Map();
+    (report.cycleGroups || []).forEach((group, index) => {
+        group.forEach(name => {
+            cycleGroupByName.set(name, index);
+        });
+    });
+
+    const cycleGroups = report.cycleGroups || [];
+    const cycleNote = document.getElementById("cycle-note");
+
+    if (cycleGroups.length === 0) {
+        cycleNote.textContent = "No circular dependencies found.";
+    } else {
+        const groupNames = cycleGroups
+            .map(group => group.join(", "))
+            .join("; ");
+
+        cycleNote.textContent =
+            `${cycleGroups.length} circular dependency group(s): ${groupNames}`;
+    }
 
     // Build unique links: one line per source-target pair.
     const links = [];
@@ -348,6 +396,16 @@ function drawGraph(report) {
         links.push({ source, target });
     });
 
+    links.forEach(link => {
+        const sourceGroup = cycleGroupByName.get(link.source);
+        const targetGroup = cycleGroupByName.get(link.target);
+
+        link.inCycle =
+            sourceGroup !== undefined &&
+            targetGroup !== undefined &&
+            sourceGroup === targetGroup;
+    });
+
     // Clear the previous drawing.
     svg.selectAll("*").remove();
 
@@ -367,6 +425,19 @@ function drawGraph(report) {
         .attr("d", "M0,-5L10,0L0,5")
         .attr("fill", "#070707");
 
+    defs.append("marker")
+        .attr("id", "arrow-red")
+        .attr("viewBox", "0 -5 10 10")
+        .attr("refX", 9)
+        .attr("refY", 0)
+        .attr("markerWidth", 8)
+        .attr("markerHeight", 8)
+        .attr("markerUnits", "userSpaceOnUse")
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M0,-5L10,0L0,5")
+        .attr("fill", CYCLE_RED);
+
     const world = svg.append("g").attr("class", "graph-world");
     zoom = d3.zoom()
         .scaleExtent([0.2, 4])
@@ -383,9 +454,9 @@ function drawGraph(report) {
         .selectAll("line")
         .data(links)
         .join("line")
-        .attr("stroke", "#94a3b8")
-        .attr("stroke-width", 1.5)
-        .attr("marker-end", "url(#arrow)");
+        .attr("stroke", d => d.inCycle ? CYCLE_RED : "#94a3b8")
+        .attr("stroke-width", d => d.inCycle ? 2.5 : 1.5)
+        .attr("marker-end", d => d.inCycle ? "url(#arrow-red)" : "url(#arrow)");
 
     console.log("Arrow test:", {
         marker: svg.select("#arrow").node(),
@@ -413,6 +484,19 @@ function drawGraph(report) {
         return 36 * (0.85 + (d.risk / 100) * 0.3);
     }
 
+    nodeBoxes.append("rect")
+        .attr("class", "selection-ring")
+        .attr("x", d => -getBoxWidth(d) / 2 - 5)
+        .attr("y", d => -getBoxHeight(d) / 2 - 5)
+        .attr("width", d => getBoxWidth(d) + 10)
+        .attr("height", d => getBoxHeight(d) + 10)
+        .attr("rx", 11)
+        .attr("fill", "none")
+        .attr("stroke", "#2563eb")
+        .attr("stroke-width", 3)
+        .attr("opacity", 0)
+        .style("pointer-events", "none");
+
 // Box for each class.
     nodeBoxes.append("rect")
         .attr("x", d => -getBoxWidth(d)/2)
@@ -421,8 +505,9 @@ function drawGraph(report) {
         .attr("height", d => getBoxHeight(d))
         .attr("rx", 8)
         .attr("fill", d => d.risk >= 60 ? "#e25c5c" : d.risk >= 30 ? "#e4c569" : "#68e696")
-        .attr("stroke", "#e4d6d6")
-        .attr("stroke-width", 1.5);
+        .attr("stroke", d => d.inCycle ? CYCLE_RED : "#94a3b8")
+        .attr("stroke-width", d => d.inCycle ? 3 : 1);
+
 
     function getDisplayName(d) {
         const shortName = d.id.split(".").pop();
@@ -473,6 +558,22 @@ function drawGraph(report) {
         });
 
     nodeBoxes.call(drag);
+
+    nodeBoxes
+        .attr("tabindex", 0)
+        .attr("role", "button")
+        .attr("aria-label", d => `${d.id}, risk ${d.risk} out of 100`)
+        .style("cursor", "pointer")
+        .on("click", (event, d) => {
+            selectClass(d.id);
+        })
+        .on("keydown", (event, d) => {
+            if (event.key !== "Enter" && event.key !== " ") {
+                return;
+            }
+            event.preventDefault();
+            selectClass(d.id);
+        });
 
     // Arrange the graph automatically.
     graphSimulation = d3.forceSimulation(nodes)
@@ -730,7 +831,7 @@ tableBody.addEventListener("click", event => {
     const row = event.target.closest("tr.class-row");
 
     if (row) {
-        showDetails(row.dataset.className);
+        selectClass(row.dataset.className);
     }
 });
 
@@ -741,14 +842,18 @@ tableBody.addEventListener("keydown", event => {
 
     if (row) {
         event.preventDefault();
-        showDetails(row.dataset.className);
+        selectClass(row.dataset.className);
     }
 });
 
+
 document.getElementById("p-close").addEventListener("click", () => {
     document.getElementById("panel").hidden = true;
-
+    selected = null;
     document.querySelectorAll(".class-row").forEach(row => {
         row.classList.remove("selected");
     });
+    d3.selectAll(".selection-ring")
+        .attr("opacity", 0);
 });
+
