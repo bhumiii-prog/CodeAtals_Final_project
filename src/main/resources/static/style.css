@@ -780,3 +780,23 @@ td:first-child {
     display: inline-flex;
     align-items: center;
 }
+
+
+.graph-controls {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.graph-controls button {
+    width: auto;
+    min-width: 32px;
+    height: 30px;
+    padding: 4px 10px;
+    font-size: 14px;
+    line-height: 1;
+    border-radius: 6px;
+    cursor: pointer;
+}

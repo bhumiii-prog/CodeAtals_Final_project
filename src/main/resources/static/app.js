@@ -6,6 +6,25 @@ const resultCount = document.getElementById("result-count");
 const tableBody = document.getElementById("rows");
 let currentReport=null;
 let graphSimulation = null;
+let zoom=null;
+
+document.getElementById("zoom-in").addEventListener("click", () => {
+    d3.select("#graph")
+        .transition()
+        .call(zoom.scaleBy, 1.4);
+});
+
+document.getElementById("zoom-out").addEventListener("click", () => {
+    d3.select("#graph")
+        .transition()
+        .call(zoom.scaleBy, 1 / 1.4);
+});
+
+document.getElementById("zoom-reset").addEventListener("click", () => {
+    d3.select("#graph")
+        .transition()
+        .call(zoom.transform, d3.zoomIdentity);
+});
 
 function showStatus(message, type = "") {
     statusText.textContent = message;
@@ -348,8 +367,17 @@ function drawGraph(report) {
         .attr("d", "M0,-5L10,0L0,5")
         .attr("fill", "#070707");
 
+    const world = svg.append("g").attr("class", "graph-world");
+    zoom = d3.zoom()
+        .scaleExtent([0.2, 4])
+        .on("zoom", event => {
+            world.attr("transform", event.transform);
+        });
+
+    svg.call(zoom);
+
     // Draw the dependency lines.
-    const lineGroup = svg.append("g");
+    const lineGroup = world.append("g");
 
     const lines =lineGroup
         .selectAll("line")
@@ -366,7 +394,7 @@ function drawGraph(report) {
     });
 
     // Draw class nodes as colored boxes.
-    const nodeGroup = svg.append("g");
+    const nodeGroup = world.append("g");
 
     const nodeBoxes = nodeGroup
         .selectAll("g")
@@ -392,11 +420,7 @@ function drawGraph(report) {
         .attr("width", d => getBoxWidth(d))
         .attr("height", d => getBoxHeight(d))
         .attr("rx", 8)
-        .attr("fill", d =>
-            d.risk >= 60 ? "#e25c5c" :
-                d.risk >= 30 ? "#e4c569" :
-                    "#68e696"
-        )
+        .attr("fill", d => d.risk >= 60 ? "#e25c5c" : d.risk >= 30 ? "#e4c569" : "#68e696")
         .attr("stroke", "#e4d6d6")
         .attr("stroke-width", 1.5);
 
@@ -428,6 +452,28 @@ function drawGraph(report) {
     nodeBoxes.append("title")
         .text(d => `${d.id} — Risk: ${d.risk}/100`);
 
+    const drag = d3.drag()
+        .on("start", (event, d) => {
+            if (!event.active) {
+                graphSimulation.alphaTarget(0.3).restart();
+            }
+            d.fx = d.x;
+            d.fy = d.y;
+        })
+        .on("drag", (event, d) => {
+            d.fx = event.x;
+            d.fy = event.y;
+        })
+        .on("end", (event, d) => {
+            if (!event.active) {
+                graphSimulation.alphaTarget(0);
+            }
+            d.fx = null;
+            d.fy = null;
+        });
+
+    nodeBoxes.call(drag);
+
     // Arrange the graph automatically.
     graphSimulation = d3.forceSimulation(nodes)
         .force("link", d3.forceLink(links).id(d => d.id).distance(100).strength(0.8))
@@ -440,13 +486,6 @@ function drawGraph(report) {
             ).strength(1).iterations(3)
         )
         .on("tick", () => {
-            nodes.forEach(node => {
-                node.x = Math.max(50, Math.min(850, node.x));
-                node.y = Math.max(25, Math.min(475, node.y));
-            });
-
-
-
             lines
                 .attr("x1", d => {
                     const dx = d.target.x - d.source.x;
@@ -496,6 +535,8 @@ function drawGraph(report) {
                 d => `translate(${d.x},${d.y})`
             );
         });
+
+    svg.call(zoom.transform, d3.zoomIdentity);
 
     console.log("Report keys:", Object.keys(report));
     console.log("First dependency detail:", report.details?.[0]);
