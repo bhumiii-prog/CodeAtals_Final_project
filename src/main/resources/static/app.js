@@ -5,6 +5,7 @@ const statusText = document.getElementById("status");
 const resultCount = document.getElementById("result-count");
 const tableBody = document.getElementById("rows");
 let currentReport=null;
+let graphSimulation = null;
 
 function showStatus(message, type = "") {
     statusText.textContent = message;
@@ -275,6 +276,153 @@ function showDetails(className) {
     panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
 }
 
+function drawGraph(report) {
+    const svg = d3.select("#graph");
+
+    // Stop the previous graph animation.
+    if (graphSimulation) {
+        graphSimulation.stop();
+    }
+
+    console.log("First class object:", report.classes[0]);
+    console.log("Class object fields:", Object.keys(report.classes[0] || {}));
+    // Build the nodes.
+    const nodes = (report.classes || []).map(item => {
+        const className = typeof item === "string"
+            ? item
+            : item.class_name ?? item.name ?? item.className ?? item.id;
+
+        const scoreInfo = report.scores[className] || {};
+        const risk = scoreInfo.total ?? 0;
+
+        const inCycle = (report.cycles || []).some(group =>
+            group.includes(className)
+        );
+        return {
+            id: className,
+            risk: risk,
+            inCycle: inCycle
+        };
+    });
+    const nodeNames = new Set(nodes.map(node => node.id));
+
+    // Build unique links: one line per source-target pair.
+    const links = [];
+    const seenLinks = new Set();
+
+    (report.details || []).forEach(detail => {
+        const source = detail.source;
+        const target = detail.target;
+        const key = `${source}->${target}`;
+
+        if (
+            !source ||
+            !target ||
+            !nodeNames.has(source) ||
+            !nodeNames.has(target) ||
+            seenLinks.has(key)
+        ) {
+            return;
+        }
+
+        seenLinks.add(key);
+        links.push({ source, target });
+    });
+
+    // Clear the previous drawing.
+    svg.selectAll("*").remove();
+
+    // Draw the dependency lines.
+    const lineGroup = svg.append("g");
+
+    const lines = lineGroup
+        .selectAll("line")
+        .data(links)
+        .join("line")
+        .attr("stroke", "#94a3b8")
+        .attr("stroke-width", 1.5);
+
+    // Draw class nodes as colored boxes.
+    const nodeGroup = svg.append("g");
+
+    const nodeBoxes = nodeGroup
+        .selectAll("g")
+        .data(nodes)
+        .join("g")
+        .attr("class", "graph-node");
+
+// Box for each class.
+    nodeBoxes.append("rect")
+        .attr("x", -48)
+        .attr("y", -18)
+        .attr("width", 96)
+        .attr("height", 36)
+        .attr("rx", 8)
+        .attr("fill", d =>
+            d.risk >= 60 ? "#e25c5c" :
+                d.risk >= 30 ? "#e4c569" :
+                    "#68e696"
+        )
+        .attr("stroke", "#e4d6d6")
+        .attr("stroke-width", 1.5);
+
+// Class name inside the box.
+    nodeBoxes.append("text")
+        .text(d => d.id)
+        .attr("text-anchor", "middle")
+        .attr("dominant-baseline", "central")
+        .attr("fill", "#070707")
+        .attr("font-size", "12px")
+        .attr("font-weight", "600")
+        .style("pointer-events", "none");
+
+// Tooltip on hover.
+    nodeBoxes.append("title")
+        .text(d => `${d.id} — Risk: ${d.risk}/100`);
+
+    // Show class name and risk when hovering.
+    nodeBoxes.append("title")
+        .text(d => `${d.id} — Risk: ${d.risk}/100`);
+
+    // Arrange the graph automatically.
+    graphSimulation = d3.forceSimulation(nodes)
+        .force(
+            "link",
+            d3.forceLink(links)
+                .id(d => d.id)
+                .distance(150)
+        )
+        .force("charge", d3.forceManyBody().strength(-500))
+        .force("center", d3.forceCenter(450, 250))
+        .force("collide", d3.forceCollide(75).strength(1))
+        .on("tick", () => {
+            nodes.forEach(node => {
+                node.x = Math.max(50, Math.min(850, node.x));
+                node.y = Math.max(25, Math.min(475, node.y));
+            });
+
+            lines
+                .attr("x1", d => d.source.x)
+                .attr("y1", d => d.source.y)
+                .attr("x2", d => d.target.x)
+                .attr("y2", d => d.target.y);
+
+            nodeBoxes.attr(
+                "transform",
+                d => `translate(${d.x},${d.y})`
+            );
+        });
+
+    console.log("Report keys:", Object.keys(report));
+    console.log("First dependency detail:", report.details?.[0]);
+    console.log("Graph nodes:", nodes);
+    console.log("Graph links:", links);
+    console.log(
+        "Node positions:",
+        nodes.map(d => ({ id: d.id, x: d.x, y: d.y }))
+    );
+}
+
 async function analyzeProject() {
     const folder = folderInput.value.trim();
 
@@ -303,6 +451,8 @@ async function analyzeProject() {
 
         currentReport=report;
         renderClasses(report);
+        drawGraph(report);
+
     } catch (error) {
         showStatus(
             error.message || "Could not connect to the analysis server.",

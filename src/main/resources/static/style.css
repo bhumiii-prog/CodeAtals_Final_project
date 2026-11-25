@@ -745,3 +745,22 @@ td:first-child {
         padding: 10px;
     }
 }
+
+.graph-wrap {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    margin: 24px 0;
+    box-sizing: border-box;
+}
+
+#graph {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 900 / 500;
+    border: 1px solid #d1d5db;
+    border-radius: 12px;
+    background: #ffffff;
+    box-sizing: border-box;
+}

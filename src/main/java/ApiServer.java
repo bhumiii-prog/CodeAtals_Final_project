@@ -73,21 +73,17 @@ public class ApiServer {
                 ruleEngine.addRule(new PackageCycleRule());
 
                 AnalysisService service = new AnalysisService();
-
                 try {
                     ProjectReport report = service.analyze(
                             absoluteRequestedPath.toString(),
                             ruleEngine
                     );
-
                     ctx.json(report);
-
                 } catch (IOException e) {
                     ctx.status(400).json(
                             Map.of("error", "Could not analyze folder: " + folder)
                     );
                 }
-
             });
         }).start(7071);
 
