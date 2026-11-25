@@ -332,15 +332,38 @@ function drawGraph(report) {
     // Clear the previous drawing.
     svg.selectAll("*").remove();
 
+    // Define a reusable dependency arrowhead.
+    const defs = svg.append("defs");
+
+    defs.append("marker")
+        .attr("id", "arrow")
+        .attr("viewBox", "0 -5 10 10")
+        .attr("refX", 9)
+        .attr("refY", 0)
+        .attr("markerWidth", 8)
+        .attr("markerHeight", 8)
+        .attr("markerUnits", "userSpaceOnUse")
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M0,-5L10,0L0,5")
+        .attr("fill", "#070707");
+
     // Draw the dependency lines.
     const lineGroup = svg.append("g");
 
-    const lines = lineGroup
+    const lines =lineGroup
         .selectAll("line")
         .data(links)
         .join("line")
         .attr("stroke", "#94a3b8")
-        .attr("stroke-width", 1.5);
+        .attr("stroke-width", 1.5)
+        .attr("marker-end", "url(#arrow)");
+
+    console.log("Arrow test:", {
+        marker: svg.select("#arrow").node(),
+        lines: lines.size(),
+        markerEnd: lines.attr("marker-end")
+    });
 
     // Draw class nodes as colored boxes.
     const nodeGroup = svg.append("g");
@@ -351,12 +374,23 @@ function drawGraph(report) {
         .join("g")
         .attr("class", "graph-node");
 
+    function getBoxWidth(d) {
+        const textLength = (d.id || "").length;
+        const baseWidth = Math.max(96, textLength * 7.5 + 24);
+        const riskScale = 0.85 + (d.risk / 100) * 0.3;
+        return baseWidth * riskScale;
+    }
+
+    function getBoxHeight(d) {
+        return 36 * (0.85 + (d.risk / 100) * 0.3);
+    }
+
 // Box for each class.
     nodeBoxes.append("rect")
-        .attr("x", -48)
-        .attr("y", -18)
-        .attr("width", 96)
-        .attr("height", 36)
+        .attr("x", d => -getBoxWidth(d)/2)
+        .attr("y", d =>-getBoxHeight(d)/2)
+        .attr("width", d => getBoxWidth(d))
+        .attr("height", d => getBoxHeight(d))
         .attr("rx", 8)
         .attr("fill", d =>
             d.risk >= 60 ? "#e25c5c" :
@@ -366,9 +400,19 @@ function drawGraph(report) {
         .attr("stroke", "#e4d6d6")
         .attr("stroke-width", 1.5);
 
+    function getDisplayName(d) {
+        const shortName = d.id.split(".").pop();
+
+        const duplicates = nodes.filter(
+            node => node.id.split(".").pop() === shortName
+        );
+
+        return duplicates.length > 1 ? d.id : shortName;
+    }
+
 // Class name inside the box.
     nodeBoxes.append("text")
-        .text(d => d.id)
+        .text(d => getDisplayName(d))
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
         .attr("fill", "#070707")
@@ -386,26 +430,66 @@ function drawGraph(report) {
 
     // Arrange the graph automatically.
     graphSimulation = d3.forceSimulation(nodes)
+        .force("link", d3.forceLink(links).id(d => d.id).distance(100).strength(0.8))
+        .force("charge", d3.forceManyBody().strength(-180))
+        .force("center", d3.forceCenter(450, 250).strength(0.15))
         .force(
-            "link",
-            d3.forceLink(links)
-                .id(d => d.id)
-                .distance(150)
+            "collide",
+            d3.forceCollide(d =>
+                Math.hypot(getBoxWidth(d) / 2, getBoxHeight(d) / 2) + 12
+            ).strength(1).iterations(3)
         )
-        .force("charge", d3.forceManyBody().strength(-500))
-        .force("center", d3.forceCenter(450, 250))
-        .force("collide", d3.forceCollide(75).strength(1))
         .on("tick", () => {
             nodes.forEach(node => {
                 node.x = Math.max(50, Math.min(850, node.x));
                 node.y = Math.max(25, Math.min(475, node.y));
             });
 
+
+
             lines
-                .attr("x1", d => d.source.x)
-                .attr("y1", d => d.source.y)
-                .attr("x2", d => d.target.x)
-                .attr("y2", d => d.target.y);
+                .attr("x1", d => {
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const scale = 1 / Math.max(
+                        Math.abs(dx) / (getBoxWidth(d.source) / 2),
+                        Math.abs(dy) / (getBoxHeight(d.source) / 2),
+                        0.0001
+                    );
+                    return d.source.x + dx * scale;
+                })
+                .attr("y1", d => {
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const scale = 1 / Math.max(
+                        Math.abs(dx) / (getBoxWidth(d.source) / 2),
+                        Math.abs(dy) / (getBoxHeight(d.source) / 2),
+                        0.0001
+                    );
+                    return d.source.y + dy * scale;
+                })
+                .attr("x2", d => {
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const scale = 1 / Math.max(
+                        Math.abs(dx) / (getBoxWidth(d.target) / 2),
+                        Math.abs(dy) / (getBoxHeight(d.target) / 2),
+                        0.0001
+                    );
+                    return d.target.x - dx * scale;
+                })
+                .attr("y2", d => {
+                    const dx = d.target.x - d.source.x;
+                    const dy = d.target.y - d.source.y;
+                    const scale = 1 / Math.max(
+                        Math.abs(dx) / (getBoxWidth(d.target) / 2),
+                        Math.abs(dy) / (getBoxHeight(d.target) / 2),
+                        0.0001
+                    );
+                    return d.target.y - dy * scale;
+                });
+
+
 
             nodeBoxes.attr(
                 "transform",
