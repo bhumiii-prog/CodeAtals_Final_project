@@ -70,6 +70,7 @@ public class ApiServer {
 
                 RuleEngine ruleEngine = new RuleEngine();
                 ruleEngine.addRule(new MaxFanOutRule(15));
+                ruleEngine.addRule(new PackageCycleRule());
 
                 AnalysisService service = new AnalysisService();
 

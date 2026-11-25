@@ -159,6 +159,63 @@
         </div>
     </section>
 
+    <aside id="panel" hidden>
+        <div class="panel-header">
+            <div>
+                <h2 id="p-title">Class details</h2>
+                <p id="p-risk"></p>
+            </div>
+            <button id="p-close" type="button">Close</button>
+        </div>
+
+        <section>
+            <h3>Risk reasons</h3>
+            <ul id="p-reasons"></ul>
+        </section>
+
+        <section>
+            <h3>Outgoing dependencies — Uses</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr><th>Target</th><th>Kind</th><th>Line</th><th>Reason</th></tr>
+                    </thead>
+                    <tbody id="p-out"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section>
+            <h3>Incoming dependencies — Used by</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr><th>Source</th><th>Kind</th><th>Line</th><th>Reason</th></tr>
+                    </thead>
+                    <tbody id="p-in"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section>
+            <h3>Rule violations</h3>
+            <ul id="p-viol"></ul>
+        </section>
+
+        <section>
+            <h3>Impact analysis</h3>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr><th>Class</th><th>Steps away</th></tr>
+                    </thead>
+                    <tbody id="p-impact"></tbody>
+                </table>
+            </div>
+            <p>Based on structure only. Behaviour is not analysed.</p>
+        </section>
+    </aside>
+
     <footer class="footer">
         <span>CodeAtlas</span>
         <span>Understand complexity. Navigate confidently.</span>

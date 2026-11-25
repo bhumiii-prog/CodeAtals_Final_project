@@ -31,16 +31,16 @@ public class HeuristicRiskScorer implements RiskScorer{
             point=0;
         }
         if(complxtypts>0){
-           risk.add(new RiskFactor("complexity", report.getWmc(), complxtypts,"complexity(WMC) is"+report.getWmc()+",adds "+String.format("%.1f",complxtypts)+"points"));
+           risk.add(new RiskFactor("complexity", report.getWmc(), complxtypts,"complexity(WMC) is "+report.getWmc()+",adds "+String.format("%.1f",complxtypts)+" points"));
         }
         if(couplingpts>0){
-            risk.add(new RiskFactor("coupling", report.getCbo(), couplingpts,"coupling(CBO) is"+report.getCbo()+",adds "+String.format("%.1f",couplingpts)+"points"));
+            risk.add(new RiskFactor("coupling", report.getCbo(), couplingpts,"coupling(CBO) is "+report.getCbo()+",adds "+String.format("%.1f",couplingpts)+" points"));
         }
         if(smellpts>0){
-            risk.add(new RiskFactor("smells", report.getSmellCount(), smellpts,"Smell is"+report.getSmellCount()+",adds "+String.format("%.1f",smellpts)+"points"));
+            risk.add(new RiskFactor("smells", report.getSmellCount(), smellpts,"Smell is "+report.getSmellCount()+",adds "+String.format("%.1f",smellpts)+" points"));
         }
         if(bugpts>0){
-            risk.add(new RiskFactor("bug-patterns", report.getBugCount(),bugpts,"Bug pattern is"+report.getBugCount()+",adds "+String.format("%.1f",bugpts)+"points"));
+            risk.add(new RiskFactor("bug-patterns", report.getBugCount(),bugpts,"Bug pattern is "+report.getBugCount()+",adds "+String.format("%.1f",bugpts)+" points"));
         }
         risk.add(new RiskFactor("cycle", 1, point,
                 "Cycle is " + (report.isInCycle() ? 1 : 0)

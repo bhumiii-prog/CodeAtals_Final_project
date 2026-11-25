@@ -4,6 +4,7 @@ const analyzeButton = document.getElementById("go");
 const statusText = document.getElementById("status");
 const resultCount = document.getElementById("result-count");
 const tableBody = document.getElementById("rows");
+let currentReport=null;
 
 function showStatus(message, type = "") {
     statusText.textContent = message;
@@ -63,6 +64,9 @@ function renderClasses(report) {
                 : "No major risk factor reported";
 
             const row = document.createElement("tr");
+            row.dataset.className = name;
+            row.tabIndex = 0;
+            row.classList.add("class-row");
 
             row.appendChild(createCell(name));
 
@@ -101,6 +105,176 @@ function renderClasses(report) {
     );
 }
 
+function getField(object, ...names) {
+    for (const name of names) {
+        if (object?.[name] !== undefined && object[name] !== null) {
+            return object[name];
+        }
+    }
+    return "";
+}
+
+function addTableRow(tbody, values) {
+    const row = document.createElement("tr");
+
+    for (const value of values) {
+        row.appendChild(createCell(String(value ?? "—")));
+    }
+
+    tbody.appendChild(row);
+}
+
+function renderList(element, items, getText, emptyMessage) {
+    element.replaceChildren();
+
+    if (!items.length) {
+        const li = document.createElement("li");
+        li.textContent = emptyMessage;
+        element.appendChild(li);
+        return;
+    }
+
+    for (const item of items) {
+        const li = document.createElement("li");
+        li.textContent = getText(item);
+        element.appendChild(li);
+    }
+}
+
+function showDetails(className) {
+    if (!currentReport) return;
+
+    const panel = document.getElementById("panel");
+    const scores = currentReport.scores ?? {};
+    const scoreInfo = scores[className] ?? {};
+    const details = currentReport.details ?? [];
+    const violations = currentReport.violations ?? [];
+    const impact = currentReport.impact ?? {};
+
+    document.getElementById("p-title").textContent = className;
+    document.getElementById("p-risk").textContent =
+        `Risk score: ${scoreInfo.total ?? 0}/100`;
+
+    renderList(
+        document.getElementById("p-reasons"),
+        scoreInfo.factors ?? [],
+        factor => factor.explanation ?? factor.name ?? "Risk factor",
+        "No risk factors found."
+    );
+
+    const outgoing = details
+        .filter(dep => getField(dep, "source") === className)
+        .sort((a, b) =>
+            Number(getField(a, "line") || 0) -
+            Number(getField(b, "line") || 0)
+        );
+
+    const incoming = details
+        .filter(dep => getField(dep, "target") === className)
+        .sort((a, b) =>
+            Number(getField(a, "line") || 0) -
+            Number(getField(b, "line") || 0)
+        );
+
+    const outBody = document.getElementById("p-out");
+    outBody.replaceChildren();
+
+    for (const dep of outgoing) {
+        addTableRow(outBody, [
+            getField(dep, "target"),
+            getField(dep, "kind"),
+            getField(dep, "line") || "—",
+            getField(dep, "reason", "message") || "—"
+        ]);
+    }
+
+    if (!outgoing.length) {
+        addTableRow(outBody, ["None", "—", "—", "—"]);
+    }
+
+    const inBody = document.getElementById("p-in");
+    inBody.replaceChildren();
+
+    for (const dep of incoming) {
+        addTableRow(inBody, [
+            getField(dep, "source"),
+            getField(dep, "kind"),
+            getField(dep, "line") || "—",
+            getField(dep, "reason", "message") || "—"
+        ]);
+    }
+
+    if (!incoming.length) {
+        addTableRow(inBody, ["None", "—", "—", "—"]);
+    }
+
+
+    const classViolations = violations.filter(violation => {
+        const violationClass = getField(
+            violation, "className", "class_name"
+        );
+        const source = getField(violation, "source");
+        const target = getField(violation, "target");
+
+        return violationClass === className ||
+            source === className ||
+            target === className;
+    });
+
+    renderList(
+        document.getElementById("p-viol"),
+        classViolations,
+        violation => {
+            const rule = getField(
+                violation, "ruleName", "rule_name", "rule", "name"
+            );
+            const source = getField(violation, "source");
+            const target = getField(violation, "target");
+            const line = getField(violation, "line");
+            const message = getField(violation, "message");
+
+            const title = rule || "Rule violation";
+            const relationship = source && target
+                ? `${source} → ${target}`
+                : "";
+
+            return [
+                title,
+                message,
+                relationship,
+                line !== "" ? `Line: ${line}` : ""
+            ].filter(Boolean).join(" — ");
+        },
+        "No rule violations."
+    );
+
+    const affected = impact[className] ?? {};
+    const impactBody = document.getElementById("p-impact");
+    impactBody.replaceChildren();
+
+    const impactEntries = Object.entries(affected)
+        .sort((a, b) => a[1] - b[1] ||
+            a[0].localeCompare(b[0]));
+
+    for (const [name, distance] of impactEntries) {
+        addTableRow(impactBody, [name, distance]);
+    }
+
+    if (!impactEntries.length) {
+        addTableRow(impactBody, ["None", "—"]);
+    }
+
+    document.querySelectorAll(".class-row").forEach(row => {
+        row.classList.toggle(
+            "selected",
+            row.dataset.className === className
+        );
+    });
+
+    panel.hidden = false;
+    panel.scrollIntoView({ behavior: "smooth", block: "nearest" });
+}
+
 async function analyzeProject() {
     const folder = folderInput.value.trim();
 
@@ -127,6 +301,7 @@ async function analyzeProject() {
             throw new Error(report.error ?? "Analysis failed.");
         }
 
+        currentReport=report;
         renderClasses(report);
     } catch (error) {
         showStatus(
@@ -275,3 +450,30 @@ dropZone.addEventListener("drop", event => {
 
 document.getElementById("analyze-upload")
     .addEventListener("click", testUpload);
+
+tableBody.addEventListener("click", event => {
+    const row = event.target.closest("tr.class-row");
+
+    if (row) {
+        showDetails(row.dataset.className);
+    }
+});
+
+tableBody.addEventListener("keydown", event => {
+    if (event.key !== "Enter" && event.key !== " ") return;
+
+    const row = event.target.closest("tr.class-row");
+
+    if (row) {
+        event.preventDefault();
+        showDetails(row.dataset.className);
+    }
+});
+
+document.getElementById("p-close").addEventListener("click", () => {
+    document.getElementById("panel").hidden = true;
+
+    document.querySelectorAll(".class-row").forEach(row => {
+        row.classList.remove("selected");
+    });
+});

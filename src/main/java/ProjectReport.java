@@ -1,3 +1,4 @@
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -13,8 +14,9 @@ public class ProjectReport {
     private final List<Set<String>> packageCycleGroups;
     private final List<Violation> violations;
     private final List<SkippedFile> skipped;
+    private final Map<String, Map<String, Integer>> impact;
 
-    public ProjectReport(String folder, List<ClassReport> classes, Map<String, RiskScore> scores, List<Dependency> details, List<Finding> findings, List<Outlier> outliers, List<Set<String>> cycleGroups, List<Set<String>> packageCycleGroups, List<Violation> violations, List<SkippedFile> skipped) {
+    public ProjectReport(String folder, List<ClassReport> classes, Map<String, RiskScore> scores, List<Dependency> details, List<Finding> findings, List<Outlier> outliers, List<Set<String>> cycleGroups, List<Set<String>> packageCycleGroups, List<Violation> violations, List<SkippedFile> skipped,Map<String, Map<String, Integer>> impact) {
         this.folder = folder;
         this.classes = List.copyOf(classes);
         this.scores = Map.copyOf(scores);
@@ -25,6 +27,10 @@ public class ProjectReport {
         this.packageCycleGroups = packageCycleGroups.stream().map(Set::copyOf).toList();
         this.violations = List.copyOf(violations);
         this.skipped = List.copyOf(skipped);
+        Map<String, Map<String, Integer>> impactCopy = new HashMap<>();
+        impact.forEach((className, affectedClasses) ->
+                impactCopy.put(className, Map.copyOf(affectedClasses)));
+        this.impact = Map.copyOf(impactCopy);
     }
 
     public String getFolder() {
@@ -67,18 +73,24 @@ public class ProjectReport {
         return skipped;
     }
 
+    public Map<String, Map<String, Integer>> getImpact() {
+        return impact;
+    }
+
     @Override
     public String toString() {
         return "ProjectReport{" +
                 "folder='" + folder + '\'' +
-                ", classes=" + classes.size() +
-                ", scores=" + scores.size() +
-                ", findings=" + findings.size() +
-                ", outliers=" + outliers.size() +
-                ", cycleGroups=" + cycleGroups.size() +
-                ", packageCycleGroups=" + packageCycleGroups.size() +
-                ", violations=" + violations.size() +
-                ", skipped=" + skipped.size() +
+                ", classes=" + classes +
+                ", scores=" + scores +
+                ", details=" + details +
+                ", findings=" + findings +
+                ", outliers=" + outliers +
+                ", cycleGroups=" + cycleGroups +
+                ", packageCycleGroups=" + packageCycleGroups +
+                ", violations=" + violations +
+                ", skipped=" + skipped +
+                ", impact=" + impact +
                 '}';
     }
 }
