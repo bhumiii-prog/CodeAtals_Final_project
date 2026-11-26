@@ -126,6 +126,12 @@
             <button id="zoom-in" type="button" aria-label="Zoom in">+</button>
             <button id="zoom-out" type="button" aria-label="Zoom out">−</button>
             <button id="zoom-reset" type="button" aria-label="Reset zoom">Reset</button>
+
+            <label>
+                <input type="checkbox" id="impact-toggle" checked>
+                Highlight the impact of the selected class
+            </label>
+
         </div>
         <svg
                 id="graph"
@@ -133,6 +139,9 @@
                 role="img"
                 aria-label="Dependency graph of the classes">
         </svg>
+
+        <p id="impact-note"></p>
+
         <div class="graph-legend">
             <span>🟢 Green: Lower risk</span>
             <span>🟡 Yellow: Medium risk</span>
@@ -140,6 +149,14 @@
             <span>↗ Arrow: Dependency direction</span>
             <span>A thick red outline and red arrows mark classes that depend on each other in a loop.</span>
             <span>Larger boxes indicate higher risk</span>
+            <p>
+                Select a class to see what a change to it may affect:
+                orange marks the classes that depend on it, directly or
+                through others, and the number is how many steps away.
+                While impact highlighting is active, orange overrides
+                cycle-red styling.
+            </p>
+
         </div>
     </div>
 

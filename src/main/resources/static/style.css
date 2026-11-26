@@ -808,3 +808,21 @@ td:first-child {
 .graph-node:focus .selection-ring {
     opacity: 1;
 }
+
+
+/* Step 38E: impact highlighting */
+#graph .dim {
+    opacity: 0.15;
+}
+
+#graph .graph-node.affected > rect:not(.selection-ring) {
+    stroke: #fb8c3f;
+    stroke-width: 3px;
+    stroke-dasharray: 6 4;
+}
+
+#graph line.impact-link {
+    stroke: #fb8836;
+    stroke-width: 3px;
+}
+

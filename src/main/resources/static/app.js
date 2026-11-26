@@ -313,9 +313,151 @@ function selectClass(className) {
         .attr("opacity", d =>
             d.id === className ? 1 : 0
         );
+    applyImpact();
+}
+
+function linkMarker(link) {
+    if (link.impactLink) {
+        return "url(#arrow-orange)";
+    }
+
+    if (link.inCycle) {
+        return "url(#arrow-red)";
+    }
+
+    return "url(#arrow)";
+}
+
+function labelText(d) {
+    const toggle = document.getElementById("impact-toggle");
+
+    const shortName = d.id.split(".").pop();
+
+    if (!selected || !toggle.checked || !currentReport) {
+        return shortName;
+    }
+
+    const distances = currentReport.impact?.[selected] || {};
+    const steps = distances[d.id];
+
+    return steps === undefined
+        ? shortName
+        : `${shortName} · ${steps}`;
+}
+
+function applyImpact() {
+    const toggle = document.getElementById("impact-toggle");
+    const note = document.getElementById("impact-note");
+
+    const nodeSelection = d3.selectAll("#graph .graph-node");
+    const lineSelection = d3.selectAll("#graph line");
+    const labelSelection = d3.selectAll("#graph .graph-label");
+
+    // Clear any previous impact styling.
+    nodeSelection
+        .classed("dim", false)
+        .classed("affected", false);
+
+    lineSelection
+        .classed("dim", false)
+        .classed("impact-link", false)
+        .each(link => {
+            link.impactLink = false;
+        })
+        .attr("marker-end", linkMarker);
+
+    labelSelection
+        .classed("dim", false)
+        .text(labelText);
+
+    d3.selectAll("#graph .graph-node title")
+        .text(d => d.id.split(".").pop());
+
+    note.textContent = "";
+
+    // No selection or impact highlighting disabled.
+    if (!selected || !toggle.checked || !currentReport) {
+        return;
+    }
+
+    const distances = currentReport.impact?.[selected] || {};
+    const affected = new Set(Object.keys(distances));
+
+    // Highlight affected boxes and fade unrelated boxes.
+    nodeSelection
+        .classed("affected", d => affected.has(d.id))
+        .classed(
+            "dim",
+            d => d.id !== selected && !affected.has(d.id)
+        );
+
+    // Highlight links that carry the impact backwards.
+    lineSelection
+        .classed("impact-link", link => {
+            const source = typeof link.source === "object"
+                ? link.source.id
+                : link.source;
+
+            const target = typeof link.target === "object"
+                ? link.target.id
+                : link.target;
+
+            const isImpactLink =
+                affected.has(source) &&
+                (target === selected || affected.has(target));
+
+            link.impactLink = isImpactLink;
+            return isImpactLink;
+        })
+        .classed("dim", link => !link.impactLink)
+        .attr("marker-end", linkMarker);
+
+    // Update labels and tooltips.
+    labelSelection
+        .classed(
+            "dim",
+            d => d.id !== selected && !affected.has(d.id)
+        )
+        .text(labelText);
+
+    d3.selectAll("#graph .graph-node title")
+        .text(d => {
+            const steps = distances[d.id];
+            const name = d.id.split(".").pop();
+
+            return steps === undefined
+                ? name
+                : `${name} — may be affected, ${steps} steps away`;
+        });
+
+    // Write the impact summary.
+    const names = [...affected];
+    const count = names.length;
+
+    if (count === 0) {
+        note.textContent =
+            `Nothing in this project depends on ${selected}, ` +
+            "so changing it should not affect other classes (by structure). " +
+            "Based on structure only. Behaviour is not analysed.";
+        return;
+    }
+
+    const nearestDistance = Math.min(
+        ...Object.values(distances).map(Number)
+    );
+
+    const nearestNames = Object.entries(distances)
+        .filter(([, steps]) => Number(steps) === nearestDistance)
+        .map(([name]) => name);
+
+    note.textContent =
+        `Changing ${selected} may affect ${count} class(es). ` +
+        `Nearest: ${nearestNames.join(", ")}. ` +
+        "Based on structure only. Behaviour is not analysed.";
 }
 
 function drawGraph(report) {
+    currentReport=report;
     const svg = d3.select("#graph");
 
     selected = null;
@@ -438,6 +580,19 @@ function drawGraph(report) {
         .attr("d", "M0,-5L10,0L0,5")
         .attr("fill", CYCLE_RED);
 
+    defs.append("marker")
+        .attr("id", "arrow-orange")
+        .attr("viewBox", "0 -5 10 10")
+        .attr("refX", 9)
+        .attr("refY", 0)
+        .attr("markerWidth", 8)
+        .attr("markerHeight", 8)
+        .attr("markerUnits", "userSpaceOnUse")
+        .attr("orient", "auto")
+        .append("path")
+        .attr("d", "M0,-5L10,0L0,5")
+        .attr("fill", "#fb802a");
+
     const world = svg.append("g").attr("class", "graph-world");
     zoom = d3.zoom()
         .scaleExtent([0.2, 4])
@@ -450,13 +605,14 @@ function drawGraph(report) {
     // Draw the dependency lines.
     const lineGroup = world.append("g");
 
+
     const lines =lineGroup
         .selectAll("line")
         .data(links)
         .join("line")
         .attr("stroke", d => d.inCycle ? CYCLE_RED : "#94a3b8")
         .attr("stroke-width", d => d.inCycle ? 2.5 : 1.5)
-        .attr("marker-end", d => d.inCycle ? "url(#arrow-red)" : "url(#arrow)");
+        .attr("marker-end", d => linkMarker(d))
 
     console.log("Arrow test:", {
         marker: svg.select("#arrow").node(),
@@ -508,7 +664,6 @@ function drawGraph(report) {
         .attr("stroke", d => d.inCycle ? CYCLE_RED : "#94a3b8")
         .attr("stroke-width", d => d.inCycle ? 3 : 1);
 
-
     function getDisplayName(d) {
         const shortName = d.id.split(".").pop();
 
@@ -521,6 +676,7 @@ function drawGraph(report) {
 
 // Class name inside the box.
     nodeBoxes.append("text")
+        .attr("class","graph-label")
         .text(d => getDisplayName(d))
         .attr("text-anchor", "middle")
         .attr("dominant-baseline", "central")
@@ -638,6 +794,7 @@ function drawGraph(report) {
         });
 
     svg.call(zoom.transform, d3.zoomIdentity);
+    applyImpact();
 
     console.log("Report keys:", Object.keys(report));
     console.log("First dependency detail:", report.details?.[0]);
@@ -846,6 +1003,8 @@ tableBody.addEventListener("keydown", event => {
     }
 });
 
+document.getElementById("impact-toggle")
+    .addEventListener("change", applyImpact);
 
 document.getElementById("p-close").addEventListener("click", () => {
     document.getElementById("panel").hidden = true;
@@ -855,5 +1014,7 @@ document.getElementById("p-close").addEventListener("click", () => {
     });
     d3.selectAll(".selection-ring")
         .attr("opacity", 0);
+
+    applyImpact();
 });
 
