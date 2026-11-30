@@ -1,4 +1,5 @@
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 public class Main {
@@ -10,7 +11,7 @@ public class Main {
 
         // 2. Analyze the project
         AnalysisService service = new AnalysisService();
-        ProjectReport report = service.analyze("samples/kind", ruleEngine);
+        ProjectReport report = service.analyze(Path.of("samples/kind"),"samples/kind", ruleEngine);
 
         // 3. Print project overview
         System.out.println("=== CodeAtlas Project Report ===");

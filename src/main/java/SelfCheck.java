@@ -245,6 +245,18 @@ public class SelfCheck {
         expect("BrokenTest: skipped file count", "1", String.valueOf(skipped.size()));
         boolean hasPositiveLine = !skipped.isEmpty() && skipped.stream().anyMatch(s -> s.getLine() > 0);
         expect("BrokenTest: skipped file has line above 0", "true", String.valueOf(hasPositiveLine));
+        boolean hasRelativePath = !skipped.isEmpty()
+                && "Broken.java".equals(skipped.get(0).getPath());
+
+        expect("BrokenTest: skipped path is relative",
+                "true", String.valueOf(hasRelativePath));
+
+        boolean hasSourceLine = !skipped.isEmpty()
+                && skipped.get(0).getSourceLine() != null
+                && !skipped.get(0).getSourceLine().isEmpty();
+
+        expect("BrokenTest: skipped file contains source line",
+                "true", String.valueOf(hasSourceLine));
         boolean caughtIOException = false;
 
         try {

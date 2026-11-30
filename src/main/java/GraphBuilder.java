@@ -97,46 +97,98 @@ public class GraphBuilder {
         List<SkippedFile> skipped =new ArrayList<>();
         Set<String> known = new HashSet<>();
         List<CompilationUnit> trees = new ArrayList<>();
+        Path root = Path.of(path);
         String file_name=path;
-        for (Path file : files.findJavaFiles(file_name)) {
-            ParseResult<CompilationUnit> result = parser.parse(new File(file.toString()));
 
-            if (result.isSuccessful()) {
-                CompilationUnit cu = result.getResult().get();
-                List<ClassOrInterfaceDeclaration> foundClasses = cu.findAll(ClassOrInterfaceDeclaration.class);
-                NodeList<TypeDeclaration<?>> type=cu.getTypes();
-                trees.addLast(cu);
-                for (TypeDeclaration<?> c : type) {
-                    String packageName = cu.getPackageDeclaration()
-                            .map(p -> p.getNameAsString() + ".")
-                            .orElse("");
-                    String className = packageName + c.getNameAsString();
+        for (Path file : files.findJavaFiles(file_name)) {
+            Path absoluteFile = file.toAbsolutePath().normalize();
+
+            String displayPath;
+            if (Files.isDirectory(root.toAbsolutePath().normalize())) {
+                Path absoluteRoot = root.toAbsolutePath().normalize();
+                displayPath = absoluteFile.startsWith(absoluteRoot)
+                        ? absoluteRoot.relativize(absoluteFile).toString()
+                        : absoluteFile.getFileName().toString();
+            } else {
+                displayPath = absoluteFile.getFileName().toString();
+            }
+
+            ParseResult<CompilationUnit> result =
+                    parser.parse(absoluteFile.toFile());
+
+            List<String> sourceLines = Files.readAllLines(absoluteFile);
+
+            // IMPORTANT: use a recovered compilation tree even if parsing
+            // reported problems. A syntax error does not always mean that
+            // the entire file is unrecoverable.
+            Optional<CompilationUnit> recovered = result.getResult();
+
+            if (recovered.isPresent()) {
+                CompilationUnit cu = recovered.get();
+                trees.add(cu);
+
+                String packageName = cu.getPackageDeclaration()
+                        .map(p -> p.getNameAsString() + ".")
+                        .orElse("");
+
+                // Register every top-level class, interface, enum, and record.
+                for (TypeDeclaration<?> declaration : cu.getTypes()) {
+                    String className =
+                            packageName + declaration.getNameAsString();
+
                     known.add(className);
                 }
+            }
 
-            }else {
-                List<String> errorLine = Files.readAllLines(file);
+            // Record a single skipped-file entry if parsing reported errors.
+            if (!result.isSuccessful()) {
                 List<Problem> issues = result.getProblems();
-                if(issues.isEmpty()){
-                    SkippedFile s=new SkippedFile(file,0,0,"unknown parse error");
-                    skipped.addLast(s);
-                }else {
-                    for (Problem p : issues) {
-                        Optional<TokenRange> s = p.getLocation();
-                        if (s.isPresent()) {
-                            TokenRange range = s.get();
-                            JavaToken position = range.getBegin();
-                            Optional<Range> r = position.getRange();
-                            if (r.isPresent()) {
-                                Range exactRange = r.get();
-                                Position exactPosition = exactRange.begin;
-                                System.out.println("Position of error:(line " + exactPosition.line + ",col " + exactPosition.column + ")");
-                                System.out.println("Line of error:\n\n" + errorLine.get(exactPosition.line - 1));
-                                System.out.println(" ".repeat(exactPosition.column) + "^^");
-                                SkippedFile skip=new SkippedFile(Path.of(path),exactPosition.line,exactPosition.column,p.getMessage());
-                                skipped.addLast(skip);
-                            }
+
+                int line = 0;
+                int column = 0;
+                String message = "Unknown parse error";
+                String sourceLine="";
+
+                if (!issues.isEmpty()) {
+                    Problem problem = issues.get(0);
+                    message = problem.getMessage();
+
+                    Optional<TokenRange> location = problem.getLocation();
+
+                    if (location.isPresent()) {
+                        JavaToken token = location.get().getBegin();
+                        Optional<Range> tokenRange = token.getRange();
+
+                        if (tokenRange.isPresent()) {
+                            Position position = tokenRange.get().begin;
+                            line = position.line;
+                            column = position.column;
                         }
+                    }
+                }
+
+                if (line >= 1 && line <= sourceLines.size()) {
+                    sourceLine = sourceLines.get(line - 1);
+                }
+                SkippedFile skippedFile = new SkippedFile(
+                        Path.of(displayPath),
+                        line,
+                        column,
+                        message,
+                        sourceLine
+                );
+                skipped.add(skippedFile);
+
+                System.out.println("File: " + displayPath);
+                System.out.println("Position of error: (line " + line + ", col " + column + ")");
+                System.out.println("Line of error:"+sourceLine);
+                System.out.println("Reason: " + message);
+
+                if (!sourceLine.isEmpty()) {
+                    System.out.println(sourceLine);
+
+                    if (column > 0) {
+                        System.out.println(" ".repeat(column - 1) + "^^");
                     }
                 }
             }

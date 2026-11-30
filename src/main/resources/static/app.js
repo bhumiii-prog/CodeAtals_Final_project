@@ -127,6 +127,131 @@ function renderClasses(report) {
     );
 }
 
+function showReport(report) {
+    currentReport = report;
+
+    const projectTitle = document.getElementById("project-analysis-title");
+    const projectDescription = document.getElementById("project-analysis-description");
+
+    if (projectTitle) {
+        projectTitle.textContent = "Project analysis";
+    }
+
+    if (projectDescription) {
+        const projectName = report.folder || report.label || "Selected project";
+        projectDescription.textContent = `Analysis results for: ${projectName}`;
+    }
+
+    renderClasses(report);
+
+    try {
+        drawGraph(report);
+    } catch (error) {
+        console.error("Graph rendering failed:", error);
+    }
+
+    try {
+        renderSkippedFiles(report);
+    } catch (error) {
+        console.error("Skipped-file rendering failed:", error);
+    }
+
+    console.log(
+        "DEBUG: Skipped-file details:",
+        JSON.stringify(report.skippedFiles ?? report.skipped, null, 2)
+    );
+}
+
+function renderSkippedFiles(report) {
+    console.log(
+        "DEBUG: HTML elements:",
+        document.getElementById("skipped-files"),
+        document.getElementById("skipped-count")
+    );
+    const container = document.getElementById("skipped-files");
+    const count = document.getElementById("skipped-count");
+
+    if (!container || !count) {
+        console.error("Skipped-files HTML elements are missing.");
+        return;
+    }
+
+    const skipped = Array.isArray(report.skippedFiles)
+        ? report.skippedFiles
+        : Array.isArray(report.skipped)
+            ? report.skipped
+            : [];
+
+    count.textContent =
+        `${skipped.length} skipped`;
+
+    container.replaceChildren();
+    console.log("DEBUG: Container cleared:", container.innerHTML);
+    console.log("DEBUG: Skipped array:", skipped);
+
+    if (skipped.length === 0) {
+        const empty = document.createElement("p");
+        empty.className = "empty-state";
+        empty.textContent = "No skipped Java files. All files parsed successfully.";
+        container.appendChild(empty);
+        return;
+    }
+
+    skipped.forEach(file => {
+        const card = document.createElement("article");
+        card.className = "skipped-file";
+
+        const heading = document.createElement("h3");
+        const fileName = (file.path || "File path unavailable")
+            .split("/")
+            .pop();
+
+        heading.textContent = fileName;
+        card.appendChild(heading);
+
+        const className = fileName.replace(/\.java$/i, "");
+
+        const classLabel = document.createElement("p");
+        classLabel.className = "skipped-class-name";
+        classLabel.textContent = `File / primary class: ${className}`;
+        card.appendChild(classLabel);
+
+        const location = document.createElement("p");
+        const line = Number(file.line) || 0;
+        const column = Number(file.column) || 0;
+
+        location.textContent = line > 0
+            ? `Line ${line}, Column ${column > 0 ? column : "unavailable"}`
+            : "Source location unavailable";
+
+        card.appendChild(location);
+
+        const reason = document.createElement("p");
+        reason.textContent = `Reason: ${file.message || "Unknown parse error"}`;
+        card.appendChild(reason);
+
+        if (file.sourceLine) {
+            const codeBox = document.createElement("div");
+            codeBox.className = "skipped-code-box";
+
+            const source = document.createElement("pre");
+            source.className = "skipped-source";
+            source.textContent = file.sourceLine;
+            codeBox.appendChild(source);
+
+            if (column > 0) {
+                const caret = document.createElement("pre");
+                caret.className = "skipped-caret";
+                caret.textContent = " ".repeat(column - 1) + "^^";
+                codeBox.appendChild(caret);
+            }
+            card.appendChild(codeBox);
+        }
+
+        container.appendChild(card);
+    });
+}
+
 function getField(object, ...names) {
     for (const name of names) {
         if (object?.[name] !== undefined && object[name] !== null) {
@@ -165,12 +290,19 @@ function renderList(element, items, getText, emptyMessage) {
 
 function showDetails(className) {
     if (!currentReport) return;
+    console.log("Selected class:", className);
+    console.log("Report keys:", Object.keys(currentReport));
+    console.log("Skipped files:", currentReport.skipped);
+    console.log("Skipped files alternate:", currentReport.skippedFiles);
+    console.log("Rule violations:", currentReport.violations);
+    console.log("FULL SKIPPED DATA:", JSON.stringify(currentReport.skipped, null, 2));
 
     const panel = document.getElementById("panel");
     const scores = currentReport.scores ?? {};
     const scoreInfo = scores[className] ?? {};
     const details = currentReport.details ?? [];
     const violations = currentReport.violations ?? [];
+    const skippedFiles = currentReport.skippedFiles ?? currentReport.skipped ?? [];
     const impact = currentReport.impact ?? {};
 
     document.getElementById("p-title").textContent = className;
@@ -230,7 +362,6 @@ function showDetails(className) {
         addTableRow(inBody, ["None", "—", "—", "—"]);
     }
 
-
     const classViolations = violations.filter(violation => {
         const violationClass = getField(
             violation, "className", "class_name"
@@ -243,32 +374,55 @@ function showDetails(className) {
             target === className;
     });
 
-    renderList(
-        document.getElementById("p-viol"),
-        classViolations,
-        violation => {
-            const rule = getField(
-                violation, "ruleName", "rule_name", "rule", "name"
-            );
-            const source = getField(violation, "source");
-            const target = getField(violation, "target");
-            const line = getField(violation, "line");
-            const message = getField(violation, "message");
+// Find syntax errors belonging to the selected Java file.
+    const parseErrors = (currentReport.skipped ?? []).filter(file => {
+        const path = String(file.path ?? "");
+        const fileName = path.split(/[\\/]/).pop() || "";
+        const fileClassName = fileName.replace(/\.java$/i, "");
 
-            const title = rule || "Rule violation";
-            const relationship = source && target
-                ? `${source} → ${target}`
-                : "";
+        return fileClassName === className;
+    });
 
-            return [
-                title,
-                message,
-                relationship,
-                line !== "" ? `Line: ${line}` : ""
-            ].filter(Boolean).join(" — ");
-        },
-        "No rule violations."
-    );
+    const violationList = document.getElementById("p-viol");
+    violationList.replaceChildren();
+
+// Display normal rule violations.
+    for (const violation of classViolations) {
+        const li = document.createElement("li");
+
+        const rule = getField(
+            violation, "ruleName", "rule_name", "rule", "name"
+        );
+        const message = getField(violation, "message");
+
+        li.textContent = [rule || "Rule violation", message]
+            .filter(Boolean)
+            .join(" — ");
+
+        violationList.appendChild(li);
+    }
+
+// Display Java syntax errors.
+    for (const file of parseErrors) {
+        const li = document.createElement("li");
+
+        const line = Number(file.line) || 0;
+        const column = Number(file.column) || 0;
+        const message = file.message || "Syntax error";
+
+        li.textContent =
+            `Java parse error${line ? ` at line ${line}` : ""}` +
+            `${column ? `, column ${column}` : ""}: ${message}`;
+
+        violationList.appendChild(li);
+    }
+
+// Show the empty message only when neither type exists.
+    if (classViolations.length === 0 && parseErrors.length === 0) {
+        const li = document.createElement("li");
+        li.textContent = "No rule violations or parse errors.";
+        violationList.appendChild(li);
+    }
 
     const affected = impact[className] ?? {};
     const impactBody = document.getElementById("p-impact");
@@ -472,8 +626,6 @@ function drawGraph(report) {
         graphSimulation.stop();
     }
 
-    console.log("First class object:", report.classes[0]);
-    console.log("Class object fields:", Object.keys(report.classes[0] || {}));
     // Build the nodes.
     const nodes = (report.classes || []).map(item => {
         const className = typeof item === "string"
@@ -595,30 +747,29 @@ function drawGraph(report) {
 
     const world = svg.append("g").attr("class", "graph-world");
     zoom = d3.zoom()
+        .extent([[0, 0], [900, 500]])
         .scaleExtent([0.2, 4])
         .on("zoom", event => {
             world.attr("transform", event.transform);
         });
 
+
     svg.call(zoom);
+
 
     // Draw the dependency lines.
     const lineGroup = world.append("g");
 
-
-    const lines =lineGroup
-        .selectAll("line")
-        .data(links)
-        .join("line")
-        .attr("stroke", d => d.inCycle ? CYCLE_RED : "#94a3b8")
-        .attr("stroke-width", d => d.inCycle ? 2.5 : 1.5)
-        .attr("marker-end", d => linkMarker(d))
-
-    console.log("Arrow test:", {
-        marker: svg.select("#arrow").node(),
-        lines: lines.size(),
-        markerEnd: lines.attr("marker-end")
-    });
+    let lines = lineGroup.selectAll("line");
+    if (links.length > 0) {
+        lines = lines
+            .data(links)
+            .enter()
+            .append("line")
+            .attr("stroke", d => d.inCycle ? CYCLE_RED : "#94a3b8")
+            .attr("stroke-width", d => d.inCycle ? 2.5 : 1.5)
+            .attr("marker-end", d => linkMarker(d));
+    }
 
     // Draw class nodes as colored boxes.
     const nodeGroup = world.append("g");
@@ -832,10 +983,7 @@ async function analyzeProject() {
             throw new Error(report.error ?? "Analysis failed.");
         }
 
-        currentReport=report;
-        renderClasses(report);
-        drawGraph(report);
-
+       showReport(report);
     } catch (error) {
         showStatus(
             error.message || "Could not connect to the analysis server.",
@@ -858,98 +1006,78 @@ folderInput.addEventListener("keydown", event => {
     }
 });
 
-async function testUpload() {
-    const input = document.getElementById("project-files");
-    const status = document.getElementById("upload-status");
+const fileInput = document.getElementById("upload");
+const dropZone = document.getElementById("drop-zone");
+const uploadStatus = document.getElementById("upload-info");
+const selectedProjectName = document.getElementById("selected-project-name");
+const uploadButton = document.getElementById("upload-go");
 
-    if (!input.files.length) {
-        status.textContent = "Please select a Java file first.";
-        status.className = "upload-status error";
-        return;
-    }
+const MAX_FILES = 2000;
+const ignoredDirectories = new Set([
+    ".git", "target", "build", "out", "node_modules", ".idea"
+]);
 
-    const formData = new FormData();
+let selectedUploadFiles = [];
+let selectedUploadPaths = [];
 
-    for (const file of input.files) {
-        formData.append("files", file);
-    }
+function setUploadSelection(files, paths = []) {
+    const entries = Array.from(files).map((file, index) => ({
+        file,
+        path: paths[index] || file.webkitRelativePath || file.name
+    }));
 
-    status.textContent = "Testing upload...";
+    const javaEntries = entries.filter(entry => {
+        const parts = entry.path.replace(/\\/g, "/").split("/");
 
-    try {
-        const response = await fetch("/api/upload-analyze", {
-            method: "POST",
-            body: formData
-        });
-
-        const data = await response.json();
-
-        if (!response.ok) {
-            throw new Error(data.error || "Upload failed");
+        if (!entry.file.name.toLowerCase().endsWith(".java")) {
+            return false;
         }
 
-        status.textContent =
-            "Upload test successful: " + data.files.join(", ");
-        status.className = "upload-status success";
-    } catch (error) {
-        status.textContent = "Upload test failed: " + error.message;
-        status.className = "upload-status error";
-    }
-}
+        return !parts.some(part => ignoredDirectories.has(part));
+    });
 
-const fileInput = document.getElementById("project-files");
-const dropZone = document.getElementById("drop-zone");
-const uploadStatus = document.getElementById("upload-status");
-const selectedProjectName = document.getElementById("selected-project-name");
+    const ignoredCount = entries.length - javaEntries.length;
 
-function displaySelectedFiles(files) {
-    const selectedFiles = Array.from(files);
+    selectedUploadFiles = javaEntries.map(entry => entry.file);
+    selectedUploadPaths = javaEntries.map(entry => entry.path);
 
-    if (selectedFiles.length === 0) {
+    if (javaEntries.length === 0) {
         selectedProjectName.textContent = "No project selected";
-    } else if (
-        selectedFiles.length === 1 &&
-        selectedFiles[0].name.toLowerCase().endsWith(".zip")
-    ) {
-        selectedProjectName.textContent =
-            "Selected project: " + selectedFiles[0].name;
-    } else {
-        selectedProjectName.textContent =
-            "Selected files: " +
-            selectedFiles.map(file => file.name).join(", ");
-    }
-
-    if (selectedFiles.length === 0) {
-        uploadStatus.textContent = "No files selected.";
-        uploadStatus.className = "upload-status";
-        return;
-    }
-
-    const hasZip = selectedFiles.some(file =>
-        file.name.toLowerCase().endsWith(".zip")
-    );
-
-    const allJava = selectedFiles.every(file =>
-        file.name.toLowerCase().endsWith(".java")
-    );
-
-    if ((!hasZip && !allJava) || (hasZip && selectedFiles.length !== 1)) {
         uploadStatus.textContent =
-            "Choose one ZIP project or one or more Java (.java) files.";
-        uploadStatus.className = "upload-status error";
-        fileInput.value = "";
+            `No Java files found. ${ignoredCount} other or ignored file(s).`;
+        uploadStatus.className = "upload-status";
+        uploadButton.disabled = true;
         return;
     }
+
+    if (javaEntries.length > MAX_FILES) {
+        selectedProjectName.textContent =
+            `${javaEntries.length} Java files selected`;
+        uploadStatus.textContent =
+            `Too many Java files. Maximum allowed: ${MAX_FILES}.`;
+        uploadStatus.className = "upload-status error";
+        uploadButton.disabled = true;
+        return;
+    }
+
+    selectedProjectName.textContent =
+        `${javaEntries.length} Java file(s) selected`;
 
     uploadStatus.textContent =
-        `${selectedFiles.length} file(s) selected: ` +
-        selectedFiles.map(file => file.name).join(", ");
+        `${javaEntries.length} Java file(s) found, ${ignoredCount} other or ignored file(s) ignored.`;
 
-    uploadStatus.className = "upload-status success";
+    uploadStatus.className = "upload-status";
+    uploadButton.disabled = false;
 }
 
 fileInput.addEventListener("change", () => {
-    displaySelectedFiles(fileInput.files);
+    const files = Array.from(fileInput.files);
+    const paths = files.map(file => file.webkitRelativePath || file.name);
+
+    setUploadSelection(files, paths);
+
+    // Let the user select the same folder again if needed.
+    fileInput.value = "";
 });
 
 dropZone.addEventListener("dragover", event => {
@@ -966,23 +1094,64 @@ dropZone.addEventListener("drop", event => {
     dropZone.classList.remove("drag-over");
 
     const files = Array.from(event.dataTransfer.files);
+    const paths = files.map(file => file.webkitRelativePath || file.name);
 
-    try {
-        const transfer = new DataTransfer();
-
-        files.forEach(file => transfer.items.add(file));
-        fileInput.files = transfer.files;
-
-        displaySelectedFiles(fileInput.files);
-    } catch {
-        uploadStatus.textContent =
-            "Unable to read the dropped files. Please use Browse files.";
-        uploadStatus.className = "upload-status error";
-    }
+    setUploadSelection(files, paths);
 });
 
-document.getElementById("analyze-upload")
-    .addEventListener("click", testUpload);
+async function testUpload() {
+    if (selectedUploadFiles.length === 0) {
+        uploadStatus.textContent = "Please select a project folder first.";
+        uploadStatus.className = "upload-status error";
+        return;
+    }
+
+    const formData = new FormData();
+
+    selectedUploadFiles.forEach((file, index) => {
+        formData.append("files", file, file.name);
+        formData.append("paths", selectedUploadPaths[index]);
+    });
+
+    uploadButton.disabled = true;
+    uploadButton.textContent = "Analyzing...";
+    uploadStatus.textContent = "Uploading and analyzing Java files...";
+    uploadStatus.className = "upload-status";
+
+    try {
+        const response = await fetch("/api/upload", {
+            method: "POST",
+            body: formData
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.error || "Project analysis failed.");
+        }
+
+        if (!Array.isArray(data.classes)) {
+            throw new Error("The server did not return an analysis report.");
+        }
+
+        showReport(data);
+
+        uploadStatus.textContent =
+            `Analysis complete: ${data.classes.length} class(es) found.`;
+        uploadStatus.className = "upload-status success";
+
+    } catch (error) {
+        uploadStatus.textContent = `Analysis failed: ${error.message}`;
+        uploadStatus.className = "upload-status error";
+
+    } finally {
+        uploadButton.textContent = "Analyze upload";
+        uploadButton.disabled = selectedUploadFiles.length === 0
+            || selectedUploadFiles.length > MAX_FILES;
+    }
+}
+
+uploadButton.addEventListener("click", testUpload);
 
 tableBody.addEventListener("click", event => {
     const row = event.target.closest("tr.class-row");
@@ -1018,3 +1187,104 @@ document.getElementById("p-close").addEventListener("click", () => {
     applyImpact();
 });
 
+// =====================================
+// Previous Analyses - CodeAtlas History
+// =====================================
+
+const historyList = document.getElementById("history-list");
+const historyStatus = document.getElementById("history-status");
+const refreshHistoryButton = document.getElementById("refresh-history");
+const clearHistoryButton = document.getElementById("clear-history");
+
+clearHistoryButton.addEventListener("click", async () => {
+    if (!confirm("Are you sure you want to clear all history?")) return;
+
+    const response = await fetch("/api/analyses", {
+        method: "DELETE"
+    });
+
+    if (response.ok) {
+        await loadAnalysisHistory();
+    } else {
+        alert("Could not clear history.");
+    }
+});
+
+async function loadAnalysisHistory() {
+    historyStatus.textContent = "Loading saved analyses...";
+    historyList.replaceChildren();
+
+    try {
+        const response = await fetch("/api/analyses");
+
+        if (!response.ok) {
+            throw new Error("Could not load analysis history.");
+        }
+
+        const analyses = await response.json();
+
+        if (analyses.length === 0) {
+            historyStatus.textContent = "No saved analyses yet.";
+            return;
+        }
+
+        historyStatus.textContent =
+            `${analyses.length} saved analysis record(s)`;
+
+        analyses.forEach(analysis => {
+            const card = document.createElement("div");
+            card.className = "history-card";
+
+            const title = document.createElement("h3");
+            title.textContent = analysis.label;
+
+            const details = document.createElement("p");
+            details.textContent =
+                `ID: ${analysis.id} | Classes: ${analysis.classCount} | ` +
+                `Max risk: ${analysis.maxRisk} | ` +
+                `Skipped files: ${analysis.skippedFiles}`;
+
+            const date = document.createElement("p");
+            date.textContent = `Saved: ${analysis.createdAt}`;
+
+            const openButton = document.createElement("button");
+            openButton.type = "button";
+            openButton.textContent = "Open Report";
+
+            openButton.addEventListener("click", async () => {
+                openButton.disabled = true;
+
+                try {
+                    const reportResponse = await fetch(
+                        `/api/analyses/${encodeURIComponent(analysis.id)}`
+                    );
+
+                    if (!reportResponse.ok) {
+                        throw new Error("Could not open this report.");
+                    }
+
+                    const report = await reportResponse.json();
+
+                    showReport(report);
+
+                    document.getElementById("project-analysis-title")
+                        .scrollIntoView({ behavior: "smooth" });
+                } catch (error) {
+                    alert(error.message);
+                } finally {
+                    openButton.disabled = false;
+                }
+            });
+
+            card.append(title, details, date, openButton);
+            historyList.appendChild(card);
+        });
+
+    } catch (error) {
+        historyStatus.textContent = error.message;
+    }
+}
+
+refreshHistoryButton.addEventListener("click", loadAnalysisHistory);
+
+loadAnalysisHistory();

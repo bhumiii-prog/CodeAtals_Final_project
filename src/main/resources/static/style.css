@@ -826,3 +826,57 @@ td:first-child {
     stroke-width: 3px;
 }
 
+
+.skipped-results {
+    margin-top: 24px;
+}
+
+.skipped-file {
+    padding: 16px;
+    margin: 12px 0;
+    border: 1px solid #e5a1a1;
+    border-radius: 10px;
+    overflow-wrap: anywhere;
+}
+
+.skipped-file h3 {
+    margin: 0 0 8px;
+}
+
+.skipped-file p {
+    margin: 8px 0;
+}
+
+.skipped-code-box {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 12px;
+    padding: 12px;
+    border-radius: 6px;
+    background: #c8c9ca;
+    color: #111827;
+    overflow-x: auto;
+}
+
+.skipped-source {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: #111827;
+    white-space: pre;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.skipped-caret {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    color: #f65b5b;
+    white-space: pre;
+    font-family: monospace;
+    font-size: 13px;
+    line-height: 1.6;
+    font-weight: bold;
+}

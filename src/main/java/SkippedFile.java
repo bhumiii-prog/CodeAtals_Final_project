@@ -1,3 +1,4 @@
+
 import java.nio.file.Path;
 
 public class SkippedFile {
@@ -5,12 +6,14 @@ public class SkippedFile {
     private final int line;
     private final int column;
     private final String message;
+    private final String sourceLine;
 
-    public SkippedFile(Path path, int line, int column, String message) {
+    public SkippedFile(Path path, int line, int column, String message, String sourceLine) {
         this.path = path;
         this.line = line;
         this.column = column;
         this.message = message;
+        this.sourceLine = sourceLine;
     }
 
     public String getPath() {
@@ -29,13 +32,18 @@ public class SkippedFile {
         return message;
     }
 
+    public String getSourceLine() {
+        return sourceLine;
+    }
+
     @Override
     public String toString() {
         return "SkippedFile{" +
                 "path=" + path +
                 ", line=" + line +
                 ", column=" + column +
-                "\n, message='" + message + '\'' +
+                ", message='" + message + '\'' +
+                ", sourceLine='" + sourceLine + '\'' +
                 '}';
     }
 }

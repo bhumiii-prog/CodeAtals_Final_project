@@ -31,62 +31,83 @@
     </section>
 
 
+
     <section class="upload-panel">
         <div class="upload-heading">
             <div>
                 <p class="eyebrow">GET STARTED</p>
                 <h2>Analyze your codebase</h2>
                 <p class="upload-description">
-                    Upload your Java code and let CodeAtlas help you
-                    understand its structure, complexity, and potential risks.
+                    Upload a Java project from any folder on your computer
+                    to understand its structure, complexity, and potential risks.
                 </p>
             </div>
         </div>
 
-        <label class="drop-zone" id="drop-zone" for="project-files">
+        <label class="drop-zone" id="drop-zone" for="upload">
             <span class="upload-cloud" aria-hidden="true">☁</span>
 
             <span class="drop-title">
-            Drag and drop your project files here
+            Select your Java project folder
         </span>
 
             <span class="drop-description">
-            Or click to browse files on your computer
+            Choose a folder containing your Java source files
         </span>
 
-            <span class="browse-button">Browse files</span>
+            <span class="browse-button">Browse project folder</span>
 
             <span class="file-types">
-            Supported formats: .java and .zip
+            Supported files: .java
         </span>
 
             <input
-                    id="project-files"
+                    id="upload"
                     type="file"
-                    accept=".java,.zip"
+                    accept=".java"
+                    webkitdirectory
                     multiple
                     hidden
             >
         </label>
 
         <div class="upload-actions">
-            <p id="upload-status" class="upload-status" role="status" aria-live="polite">
-                Your files stay on your computer until you choose to upload them.
+            <p
+                    id="upload-info"
+                    class="upload-status"
+                    role="status"
+                    aria-live="polite"
+            >
+                Select a folder to get started.
             </p>
-            <button type="button" id="analyze-upload" class="browse-button">
-                Test upload
+
+            <button
+                    type="button"
+                    id="upload-go"
+                    class="browse-button"
+                    disabled
+            >
+                Analyze upload
             </button>
         </div>
+
         <p id="selected-project-name" class="selected-project-name">
             No project selected
+        </p>
+
+        <p class="upload-description">
+            Uploaded files are analysed by your local CodeAtlas server.
+            Temporary copies are deleted after analysis.
         </p>
     </section>
 
     <section class="analyzer">
         <div class="section-heading">
             <div>
-                <h2>Project analysis</h2>
-                <p>Choose a project folder inside samples.</p>
+                <h2 id="project-analysis-title">Project analysis</h2>
+                <p id="project-analysis-description">
+                    Enter a folder path or upload a Java project to begin.
+                </p>
             </div>
 
             <span class="live-label">
@@ -97,24 +118,48 @@
 
         <div class="analyze-controls">
             <label for="folder">Project folder</label>
+
             <div class="input-row">
                 <input
                         id="folder"
                         type="text"
-                        value="samples/Kinds"
-                        placeholder="samples/YourProject"
+                        value=""
+                        placeholder="Enter a folder path, e.g. samples/Kinds"
                         autocomplete="off"
                 >
+
                 <button id="go" type="button">
                     Analyze project
                     <span aria-hidden="true">→</span>
                 </button>
             </div>
 
-            <p class="hint">
-                For this demo, enter a folder located inside samples.
+            <p class="hint" id="folder-hint">
+                Enter a project folder inside samples, or use "Upload a project"
+                to analyze Java files from any folder on your computer.
             </p>
         </div>
+
+    </section>
+
+    <section class="analyzer" id="analysis-history">
+        <div class="section-heading">
+            <div>
+                <h2>Previous Analyses</h2>
+                <p>View and reopen your previously saved project reports.</p>
+            </div>
+
+            <button id="refresh-history" type="button">
+                Refresh History ↻
+            </button>
+            <button id="clear-history" type="button">Clear History</button>
+        </div>
+
+        <div id="history-status" role="status">
+            Loading saved analyses...
+        </div>
+
+        <div id="history-list"></div>
     </section>
 
     <div class="graph-wrap">
@@ -201,6 +246,22 @@
             </table>
         </div>
     </section>
+
+
+    <section class="results skipped-results">
+        <div class="results-heading">
+            <div>
+                <h2>Skipped Java files</h2>
+                <p>Files that CodeAtlas could not parse, with their error locations.</p>
+            </div>
+            <span id="skipped-count" class="result-count">0 skipped</span>
+        </div>
+
+        <div id="skipped-files">
+            <p class="empty-state">No skipped files to display.</p>
+        </div>
+    </section>
+
 
     <aside id="panel" hidden>
         <div class="panel-header">
